@@ -14,5 +14,14 @@
       "database_name": "panel-casa-tasks",
       "database_id": "686d1e2d-71b2-4a9d-93a6-828d368f1687"
     }
-  ]
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "panel-casa-tasks-preview",
+        "database_id": "5e885656-395f-485d-a6d6-585b49f4c663"
+      }
+    ]
+  }
 }
