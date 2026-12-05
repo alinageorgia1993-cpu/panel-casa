@@ -809,7 +809,7 @@ function connectCalendar(){
  try{
   var tokenClient=google.accounts.oauth2.initTokenClient({
    client_id:GOOGLE_CLIENT_ID,
-   scope:"https://www.googleapis.com/auth/calendar.readonly",
+   scope:"https://www.googleapis.com/auth/calendar.readonly openid email",
    callback:function(resp){
     if(resp&&resp.access_token){
      agendaToken=resp.access_token;
@@ -817,6 +817,7 @@ function connectCalendar(){
      try{sessionStorage.setItem("panel_casa_google_token",agendaToken);sessionStorage.setItem("panel_casa_google_token_expiry",String(agendaTokenExpiry));}catch(e){}
      agendaMessage("Conectado a Google Calendar · cargando eventos…");
      loadAgenda();
+     taskLoad();
      if(agendaTimer)clearInterval(agendaTimer);
      agendaTimer=setInterval(function(){if(agendaToken&&Date.now()<agendaTokenExpiry){loadAgenda();}else{agendaToken=null;agendaMessage("La sesión ha caducado. Pulsa «Conectar Google» para actualizarla.");clearInterval(agendaTimer);}},5*60*1000);
     }else{agendaMessage("Google no ha concedido acceso. Comprueba la autorización e inténtalo de nuevo.");}
@@ -892,8 +893,17 @@ var taskItems=[],taskView="today";
 function taskDate(d){var x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10);}
 function taskEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function taskMessage(s){var e=$("tasks-message");if(e)e.textContent=s;}
-function taskRequest(url,options){return fetch(url,options).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+" "+t);});return r.json();});}
+function taskRequest(url,options){
+ options=options||{};
+ var headers={};
+ if(options.headers){for(var key in options.headers){if(Object.prototype.hasOwnProperty.call(options.headers,key))headers[key]=options.headers[key];}}
+ headers["Accept"]="application/json";
+ if(agendaToken&&Date.now()<agendaTokenExpiry)headers["Authorization"]="Bearer "+agendaToken;
+ options.headers=headers;
+ return fetch(url,options).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+" "+t);});return r.json();});
+}
 function taskLoad(){
+ if(!agendaToken||Date.now()>=agendaTokenExpiry){taskMessage("Conecta Google para autorizar la lista de tareas.");$("tasks-list").innerHTML='<div class="tasks-empty">Conecta tu cuenta de Google para gestionar las tareas.</div>';return;}
  taskRequest(TASKS_API,{headers:{"Accept":"application/json"},cache:"no-store"}).then(function(data){
   taskItems=Array.isArray(data.tasks)?data.tasks:[];
   taskMessage(taskItems.length+" tareas sincronizadas · Cloudflare D1");

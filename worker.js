@@ -51,6 +51,30 @@ const parseJsonBody = async (request) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("INVALID_JSON_BODY");
   return body;
 };
+const GOOGLE_TASK_CLIENT_ID = "338582084819-v6mm7auokf0ct40rni42h73nkcha0du2.apps.googleusercontent.com";
+const validateTasksIdentity = async (request, env) => {
+  const authorization = request.headers.get("Authorization") || "";
+  if (!/^Bearer [A-Za-z0-9._~+\/=-]+$/.test(authorization)) return { ok: false, code: "UNAUTHORIZED", status: 401 };
+  const allowedEmails = String(env.TASKS_ALLOWED_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (!allowedEmails.length) return { ok: false, code: "TASKS_AUTH_NOT_CONFIGURED", status: 503 };
+  const token = authorization.slice(7);
+  try {
+    const upstream = await fetch("https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(token), {
+      headers: { "Accept": "application/json" },
+      cf: { cacheTtl: 0, cacheEverything: false }
+    });
+    if (!upstream.ok) return { ok: false, code: "UNAUTHORIZED", status: 401 };
+    const identity = await upstream.json();
+    const email = String(identity.email || "").trim().toLowerCase();
+    const audience = String(identity.aud || "");
+    const expectedAudience = String(env.GOOGLE_CLIENT_ID || GOOGLE_TASK_CLIENT_ID);
+    if (audience && audience !== expectedAudience) return { ok: false, code: "INVALID_TOKEN_AUDIENCE", status: 401 };
+    if (!email || identity.email_verified === false || allowedEmails.indexOf(email) < 0) return { ok: false, code: "FORBIDDEN", status: 403 };
+    return { ok: true, email: email };
+  } catch (_) {
+    return { ok: false, code: "IDENTITY_PROVIDER_ERROR", status: 502 };
+  }
+};
 
 export default {
   async fetch(request, env) {
@@ -156,10 +180,8 @@ export default {
     if (url.pathname === "/api/tasks" || url.pathname.startsWith("/api/tasks/")) {
       if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
       if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
-      if (env.TASKS_API_KEY) {
-        const authorization = request.headers.get("Authorization") || "";
-        if (authorization !== "Bearer " + env.TASKS_API_KEY) return jsonResponse({ error: "UNAUTHORIZED" }, 401, origin);
-      }
+      const identity = await validateTasksIdentity(request, env);
+      if (!identity.ok) return jsonResponse({ error: identity.code }, identity.status, origin);
       if (!env.DB) return jsonResponse({ error: "TASKS_DATABASE_NOT_CONFIGURED" }, 503, origin);
       const parts = url.pathname.split("/").filter(Boolean);
       const id = parts[2];
