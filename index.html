@@ -792,39 +792,59 @@ var CALENDARS=[
  {id:"i31jakd1kfame3uctdr6vt4v88@group.calendar.google.com",name:"Global Marketing",color:"#c5b1d8"},
  {id:"es.spain#holiday@group.v.calendar.google.com",name:"Festivos España",color:"#aec7b4"}
 ];
-var agendaToken=null,agendaTokenExpiry=0,agendaTimer=null;
-try{
- agendaToken=sessionStorage.getItem("panel_casa_google_token")||null;
- agendaTokenExpiry=Number(sessionStorage.getItem("panel_casa_google_token_expiry")||0);
- if(agendaToken&&Date.now()>=agendaTokenExpiry){agendaToken=null;sessionStorage.removeItem("panel_casa_google_token");sessionStorage.removeItem("panel_casa_google_token_expiry");}
-}catch(e){}
+var agendaToken=null,agendaTokenExpiry=0,agendaTimer=null,agendaRenewTimer=null,agendaTokenClient=null,agendaRenewing=false;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
 function agendaShell(){
  $("cal").innerHTML='<div class="cal-head"><div><h2>MI AGENDA</h2><div style="font-size:11px;color:#8995a5;margin-top:2px">Próximos eventos</div></div><div class="agenda-actions"><button class="agenda-btn" id="agenda-login">Conectar</button></div></div><div class="agenda-status" id="agenda-status">Conecta tu cuenta para consultar tus próximos eventos.</div><div class="agenda-list" id="agenda-list"><div class="agenda-empty">Tu agenda aparecerá aquí después de iniciar sesión.</div></div>';
  $("agenda-login").addEventListener("click",function(){connectCalendar();});
 }
 function agendaMessage(msg){var el=$("agenda-status");if(el)el.textContent=msg;}
+function agendaReconnectState(){
+ agendaToken=null;agendaTokenExpiry=0;
+ if(agendaRenewTimer)clearTimeout(agendaRenewTimer);
+ agendaRenewTimer=null;agendaRenewing=false;
+ agendaMessage("La sesión de Google ha caducado. Pulsa «Conectar» para renovarla.");
+ var b=$("agenda-login");if(b)b.textContent="Conectar";
+ taskMessage("Conecta Google para renovar la autorización de las tareas.");
+ var list=$("tasks-list");if(list)list.innerHTML='<div class="tasks-empty">La sesión ha caducado. Pulsa «Conectar» en la agenda.</div>';
+}
+function agendaScheduleRenewal(){
+ if(agendaRenewTimer)clearTimeout(agendaRenewTimer);
+ if(!agendaToken||Date.now()>=agendaTokenExpiry)return;
+ var delay=agendaTokenExpiry-Date.now()-5*60*1000;
+ if(delay<1000)delay=1000;
+ agendaRenewTimer=setTimeout(function(){agendaRenewToken(false);},delay);
+}
+function agendaRenewToken(explicit){
+ if(!agendaTokenClient){connectCalendar(explicit);return;}
+ if(agendaRenewing&&!explicit)return;
+ agendaRenewing=true;
+ try{agendaTokenClient.requestAccessToken({prompt:explicit?"consent":"none"});}
+ catch(e){agendaRenewing=false;if(explicit)agendaMessage("No se ha podido iniciar la autorización de Google.");else agendaReconnectState();}
+}
 function connectCalendar(){
  if(!window.google||!google.accounts||!google.accounts.oauth2){agendaMessage("No se ha podido cargar el acceso de Google. Recarga la página e inténtalo de nuevo.");return;}
  try{
-  var tokenClient=google.accounts.oauth2.initTokenClient({
+  agendaTokenClient=google.accounts.oauth2.initTokenClient({
    client_id:GOOGLE_CLIENT_ID,
    scope:"https://www.googleapis.com/auth/calendar.readonly openid email",
    callback:function(resp){
+    agendaRenewing=false;
     if(resp&&resp.access_token){
      agendaToken=resp.access_token;
      agendaTokenExpiry=Date.now()+(Number(resp.expires_in||3600)-60)*1000;
-     try{sessionStorage.setItem("panel_casa_google_token",agendaToken);sessionStorage.setItem("panel_casa_google_token_expiry",String(agendaTokenExpiry));}catch(e){}
      agendaMessage("Conectado a Google Calendar · cargando eventos…");
      loadAgenda();
      taskLoad();
      if(agendaTimer)clearInterval(agendaTimer);
-     agendaTimer=setInterval(function(){if(agendaToken&&Date.now()<agendaTokenExpiry){loadAgenda();}else{agendaToken=null;agendaMessage("La sesión ha caducado. Pulsa «Conectar Google» para actualizarla.");clearInterval(agendaTimer);}},5*60*1000);
-    }else{agendaMessage("Google no ha concedido acceso. Comprueba la autorización e inténtalo de nuevo.");}
+     agendaTimer=setInterval(function(){if(agendaToken&&Date.now()<agendaTokenExpiry){loadAgenda();}else agendaReconnectState();},5*60*1000);
+     agendaScheduleRenewal();
+     var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";
+    }else agendaReconnectState();
    },
-   error_callback:function(){agendaMessage("No se ha podido iniciar sesión con Google. Comprueba la configuración OAuth.");}
+   error_callback:function(){agendaRenewing=false;agendaReconnectState();}
   });
-  tokenClient.requestAccessToken({prompt:agendaToken?"":"consent"});
+  agendaRenewToken(true);
  }catch(e){agendaMessage("Error al iniciar la conexión con Google Calendar.");}
 }
 function calendarRequest(cal,from,to){
@@ -834,7 +854,7 @@ function calendarRequest(cal,from,to){
   "singleEvents=true","orderBy=startTime","maxResults=40"
  ].join("&");
  return fetch(url,{headers:{Authorization:"Bearer "+agendaToken}}).then(function(r){
-  if(!r.ok){if(r.status===401){agendaToken=null;try{sessionStorage.removeItem("panel_casa_google_token");sessionStorage.removeItem("panel_casa_google_token_expiry");}catch(e){}}throw new Error("Calendar API "+r.status);}
+  if(!r.ok){if(r.status===401){agendaReconnectState();agendaRenewToken(false);}throw new Error("Calendar API "+r.status);}
   return r.json();
  }).then(function(j){return (j.items||[]).map(function(ev){ev._calendar=cal;return ev;});});
 }
@@ -876,12 +896,12 @@ function loadAgenda(){
  Promise.all(CALENDARS.map(function(cal){return calendarRequest(cal,from,to).catch(function(){return [];});})).then(function(results){
   var all=[];results.forEach(function(a){all=all.concat(a);});
   renderAgenda(all);
-  if(!agendaToken){agendaMessage("La sesión de Google ha caducado. Pulsa «Conectar Google» para volver a autorizar.");var login=$("agenda-login");if(login)login.textContent="Conectar Google";return;}
+  if(!agendaToken){agendaReconnectState();return;}
   agendaMessage("Actualizada: "+new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Amsterdam",hour:"2-digit",minute:"2-digit"}).format(new Date())+" · próximos 60 días");
   var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";
  }).catch(function(err){
-  agendaMessage(agendaToken?"No se pudieron cargar los eventos. Comprueba que los calendarios están compartidos con tu cuenta y que la API está habilitada.":"La sesión de Google ha caducado. Pulsa «Conectar Google» para volver a autorizar.");
-  if(!agendaToken){var b=$("agenda-login");if(b)b.textContent="Conectar Google";}
+  if(!agendaToken)agendaReconnectState();
+  else agendaMessage("No se pudieron cargar los eventos. Comprueba que los calendarios están compartidos con tu cuenta y que la API está habilitada.");
  });
 }
 agendaShell();
@@ -900,7 +920,13 @@ function taskRequest(url,options){
  headers["Accept"]="application/json";
  if(agendaToken&&Date.now()<agendaTokenExpiry)headers["Authorization"]="Bearer "+agendaToken;
  options.headers=headers;
- return fetch(url,options).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+" "+t);});return r.json();});
+ return fetch(url,options).then(function(r){
+  if(!r.ok)return r.text().then(function(t){
+   if(r.status===401){agendaReconnectState();agendaRenewToken(false);}
+   throw new Error("HTTP "+r.status+" "+t);
+  });
+  return r.json();
+ });
 }
 function taskLoad(){
  if(!agendaToken||Date.now()>=agendaTokenExpiry){taskMessage("Conecta Google para autorizar la lista de tareas.");$("tasks-list").innerHTML='<div class="tasks-empty">Conecta tu cuenta de Google para gestionar las tareas.</div>';return;}

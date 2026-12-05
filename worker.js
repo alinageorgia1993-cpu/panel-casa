@@ -68,8 +68,9 @@ const validateTasksIdentity = async (request, env) => {
     const email = String(identity.email || "").trim().toLowerCase();
     const audience = String(identity.aud || "");
     const expectedAudience = String(env.GOOGLE_CLIENT_ID || GOOGLE_TASK_CLIENT_ID);
-    if (audience && audience !== expectedAudience) return { ok: false, code: "INVALID_TOKEN_AUDIENCE", status: 401 };
-    if (!email || identity.email_verified === false || allowedEmails.indexOf(email) < 0) return { ok: false, code: "FORBIDDEN", status: 403 };
+    const verified = identity.email_verified === true || identity.email_verified === "true";
+    if (!audience || audience !== expectedAudience) return { ok: false, code: "INVALID_TOKEN_AUDIENCE", status: 401 };
+    if (!email || !verified || allowedEmails.indexOf(email) < 0) return { ok: false, code: "FORBIDDEN", status: 403 };
     return { ok: true, email: email };
   } catch (_) {
     return { ok: false, code: "IDENTITY_PROVIDER_ERROR", status: 502 };
