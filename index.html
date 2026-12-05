@@ -298,6 +298,75 @@ h2{font-size:15px;letter-spacing:.015em;color:#c5cec8;font-weight:550}
 }
 @media(max-width:760px) and (orientation:landscape){.task-create{grid-template-columns:minmax(120px,1fr) 110px 110px 95px 100px auto}}
 
+
+/* GLASS HOME · diseño inspirado en la referencia visual */
+:root{--bg:#111311;--card:rgba(35,39,36,.72);--text:#f2f1eb;--muted:#a9ada6;--acc:#b9c9bd;--ok:#b5cbb9;--warn:#dfc09a}
+html,body{background:#101311;background-image:radial-gradient(ellipse at 18% 0%,rgba(107,117,101,.20),transparent 42%),linear-gradient(135deg,#111512,#20231f 58%,#101311);color:var(--text)}
+#app{position:relative;padding:82px 22px 18px 92px;gap:12px}
+.glass-topbar{position:absolute;z-index:5;top:15px;left:92px;right:22px;height:54px;display:flex;align-items:center;gap:12px;padding:0 18px;border:1px solid rgba(232,237,226,.13);border-radius:18px;background:rgba(35,39,36,.64);box-shadow:0 12px 35px rgba(0,0,0,.18);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.brand-mark{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#c7d4c8,#748a7a);color:#18211b;font-size:23px}
+.brand-copy{display:flex;flex-direction:column;gap:2px}.brand-copy strong{font-size:12px;letter-spacing:.16em}.brand-copy span{font-size:8px;letter-spacing:.15em;color:#aab5ac}
+.topbar-spacer{flex:1}.system-pill{border:1px solid rgba(173,204,181,.2);background:rgba(120,157,129,.12);padding:7px 11px;border-radius:30px;font-size:9px;letter-spacing:.12em;color:#c5d7c8}.system-pill i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#a6c8aa;margin-right:6px;box-shadow:0 0 10px #a6c8aa}
+.topbar-date{font-size:10px;color:#aab2aa;letter-spacing:.1em;margin-left:10px}
+#tabs{position:fixed;z-index:10;left:15px;top:50%;bottom:auto;transform:translateY(-50%);width:60px;height:auto;display:flex;flex-direction:column;gap:8px;padding:9px 7px;border:1px solid rgba(232,237,226,.16);border-radius:24px;background:rgba(42,46,42,.72);box-shadow:0 12px 34px rgba(0,0,0,.25);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+#tabs button{height:48px;flex:none;border-radius:16px;font-size:21px;color:#aeb5ac}
+#tabs button.on{background:rgba(186,207,190,.18);color:#e7f0e8;box-shadow:inset 0 0 0 1px rgba(195,218,199,.18)}
+.screen{padding:0;gap:13px;min-height:0}
+#s1{display:flex;flex-direction:column}
+#s1 .top{height:clamp(128px,20vh,180px);max-height:none;min-height:128px;gap:13px}
+#s1 .clockbox,#s1 .side,#s1 .bus,#s1 .cal,#papier,.shop,.tm,.tasks-shell{background:linear-gradient(145deg,rgba(57,62,57,.76),rgba(29,34,31,.78));border:1px solid rgba(233,238,226,.15);border-radius:20px;box-shadow:0 15px 34px rgba(0,0,0,.19),inset 0 1px 0 rgba(255,255,255,.035);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#s1 .clockbox{flex:1.35;padding:20px 26px;justify-content:center;position:relative;overflow:hidden}
+#s1 .clockbox:after{content:"";position:absolute;right:-40px;top:-75px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(174,199,177,.13),transparent 68%);pointer-events:none}
+#s1 #time{font-size:clamp(65px,8vw,106px);letter-spacing:-.07em;font-weight:200}
+#s1 #date{font-size:clamp(15px,1.7vw,21px);color:#bdc5bc}
+#s1 .side{flex:.85;padding:20px 24px}
+#s1 .weather-label{font-size:9px;letter-spacing:.17em}
+#s1 #temp{font-size:clamp(34px,4vw,53px);font-weight:250}
+#s1 #rtxt{font-size:13px}
+#s1 .mid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:13px;min-height:0}
+#s1 .bus{min-width:0;padding:17px 18px}
+#s1 .cal{min-width:0;padding:17px 19px}
+#s1 .bus-heading h2,#s1 .cal-head h2{font-size:13px;letter-spacing:.14em}
+#s1 .bus-stops{gap:9px}
+#s1 .bus-stops>div{background:rgba(9,13,11,.27)!important;border:1px solid rgba(226,235,224,.11)!important;border-radius:14px!important}
+#s1 .bus-route-title{font-size:11px;color:#d0d8cf}
+#s1 .hermes-line{background:#b8cbbd;color:#172019}
+#s1 .hermes-big{font-size:clamp(23px,2.4vw,32px)}
+#s1 .agenda-day{border-color:rgba(225,234,222,.12)}
+#s1 .agenda-date strong{font-size:24px}
+#s1 .agenda-event-title{font-size:12px}
+#s1 #papier{min-height:48px;padding:10px 17px}
+#s2>.row{gap:13px}
+#s3 .tasks-shell{padding:20px}
+.tasks-head h2{letter-spacing:.14em}
+.task-row{background:rgba(9,13,11,.24);border-color:rgba(225,234,222,.12)}
+button,input,select{font-family:inherit}
+@media(max-width:760px){
+ #app{padding:72px 9px 10px 68px;gap:8px}
+ .glass-topbar{left:68px;right:9px;top:9px;height:50px;padding:0 11px}
+ .brand-copy span,.topbar-date{display:none}
+ .system-pill{font-size:8px;padding:6px 8px}
+ #tabs{left:7px;width:52px;padding:6px 5px;border-radius:19px}
+ #tabs button{height:42px;font-size:18px}
+ #s1{gap:8px}
+ #s1 .top{height:25%;min-height:112px;gap:8px}
+ #s1 .clockbox{padding:10px 12px}
+ #s1 .side{padding:10px 11px}
+ #s1 .mid{display:flex;gap:8px}
+ #s1 .bus{flex:1.15;padding:9px 8px}
+ #s1 .cal{flex:.85;padding:9px 8px}
+ #s1 .bus-stops{gap:5px}
+ #s1 .bus-stops>div{border-radius:10px!important}
+ #s2>.row{gap:8px}
+ #s3 .tasks-shell{padding:11px}
+}
+@media(max-height:700px) and (min-width:761px){
+ #app{padding-top:76px}
+ #s1 .top{height:112px;min-height:112px}
+ #s1 .mid{gap:9px}
+ #s1 .bus,#s1 .cal{padding:10px 12px}
+}
+
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -305,6 +374,7 @@ h2{font-size:15px;letter-spacing:.015em;color:#c5cec8;font-weight:550}
 <div id="night"><div id="ntime"></div></div>
 <div id="alarm">⏰ ¡Tiempo!<br><span style="font-size:26px">Toca para cerrar</span></div>
 <div id="app">
+  <header class="glass-topbar"><div class="brand-mark">⌂</div><div class="brand-copy"><strong>PANEL CASA</strong><span>HOME OVERVIEW · EINDHOVEN</span></div><div class="topbar-spacer"></div><div class="system-pill"><i></i> SISTEMA ACTIVO</div><div class="topbar-date" id="topbar-date">TU ESPACIO · TU RITMO</div></header>
   <div id="s1" class="screen">
     <div class="row top">
       <div class="card clockbox"><div id="time">--:--</div><div id="date"></div><div id="tarif"></div></div>
