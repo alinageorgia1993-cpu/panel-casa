@@ -719,7 +719,7 @@ var routeRain=null,routeRainAt=0;
 function rain(){
   var u="https://api.open-meteo.com/v1/forecast?latitude="+CFG.lat+"&longitude="+CFG.lon+"&current=temperature_2m&minutely_15=precipitation&forecast_minutely_15=8&timezone=Europe%2FAmsterdam";
   getJSON(u,function(j){
-    var p=j.minutely_15.precipitation,i,max=0,first=-1,h="";routeRain=p;routeRainAt=Date.now();
+    var p=Array.isArray(j&&j.minutely_15&&j.minutely_15.precipitation)?j.minutely_15.precipitation:[],i,max=0,first=-1,h="";routeRain=p;routeRainAt=Date.now();
     for(i=0;i<p.length;i++){if(p[i]>max)max=p[i];if(first<0&&p[i]>=0.05)first=i;}
     $("temp").textContent=Math.round(j.current.temperature_2m)+"°C";
     $("rtxt").textContent=first<0?"Sin lluvia en las próximas 2 horas":(first===0?"Está lloviendo ahora":"Lluvia en unos "+(first*15)+" min");
@@ -730,9 +730,9 @@ function rain(){
 
 /* --- Autobuses: salidas Hermes resumidas en tarjetas --- */
 var HERMES=[
- {title:"Churchilllaan → WoensXL",line:["323","404"],direction:"Eindhoven Station",label:"323 / 404",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64051510%22,%22town%22:%22Eindhoven%22,%22name%22:%22Churchilllaan%22%7D"},
- {title:"WoensXL → Aeropuerto",line:["400"],direction:"Airport",label:"400",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64052010%22,%22town%22:%22Eindhoven%22,%22name%22:%22WoensXL/ZH Catharina%22%7D"},
- {title:"BIC → WoensXL / Eindhoven Station",line:["400"],direction:"Eindhoven Station",label:"400",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64100160%22,%22town%22:%22Eindhoven%22,%22name%22:%22BIC%22%7D"}
+ {title:"Churchilllaan → WoensXL",line:["323","404"],direction:"Eindhoven Station",directionAliases:["Eindhoven Station","Centraal Station","Woensel"],label:"323 / 404",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64051510%22,%22town%22:%22Eindhoven%22,%22name%22:%22Churchilllaan%22%7D"},
+ {title:"WoensXL → Aeropuerto",line:["400"],direction:"Airport",directionAliases:["Airport","Eindhoven Airport","Vliegveld"],label:"400",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64052010%22,%22town%22:%22Eindhoven%22,%22name%22:%22WoensXL/ZH Catharina%22%7D"},
+ {title:"BIC → WoensXL / Eindhoven Station",line:["400"],direction:"Eindhoven Station",directionAliases:["Eindhoven Station","Centraal Station","Station Eindhoven","WoensXL"],label:"400",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64100160%22,%22town%22:%22Eindhoven%22,%22name%22:%22BIC%22%7D"}
 ];
 var hermesData=[[],[],[]],hermesLast=[0,0,0],hermesError=[false,false,false];
 function parseHermesJson(payload,stop){
@@ -746,7 +746,10 @@ function parseHermesJson(payload,stop){
   var line=String(route.route_short_name||"");
   var direction=String(dep.stop_headsign||trip.trip_headsign||"");
   if(stop.line.indexOf(line)<0)return;
-  if(direction.toLowerCase().indexOf(stop.direction.toLowerCase())<0)return;
+  var aliases=stop.directionAliases||[stop.direction];
+  var directionMatch=false;
+  for(var a=0;a<aliases.length;a++){if(direction.toLowerCase().indexOf(aliases[a].toLowerCase())>=0){directionMatch=true;break;}}
+  if(!directionMatch)return;
   var epoch=Number(dep.realtime_departure_time||dep.departure_time||0);
   if(!epoch||epoch<now-60)return;
   out.push({line:line,direction:direction,epoch:epoch});
@@ -790,6 +793,11 @@ var CALENDARS=[
  {id:"es.spain#holiday@group.v.calendar.google.com",name:"Festivos España",color:"#aec7b4"}
 ];
 var agendaToken=null,agendaTokenExpiry=0,agendaTimer=null;
+try{
+ agendaToken=sessionStorage.getItem("panel_casa_google_token")||null;
+ agendaTokenExpiry=Number(sessionStorage.getItem("panel_casa_google_token_expiry")||0);
+ if(agendaToken&&Date.now()>=agendaTokenExpiry){agendaToken=null;sessionStorage.removeItem("panel_casa_google_token");sessionStorage.removeItem("panel_casa_google_token_expiry");}
+}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
 function agendaShell(){
  $("cal").innerHTML='<div class="cal-head"><div><h2>MI AGENDA</h2><div style="font-size:11px;color:#8995a5;margin-top:2px">Próximos eventos</div></div><div class="agenda-actions"><button class="agenda-btn" id="agenda-login">Conectar</button></div></div><div class="agenda-status" id="agenda-status">Conecta tu cuenta para consultar tus próximos eventos.</div><div class="agenda-list" id="agenda-list"><div class="agenda-empty">Tu agenda aparecerá aquí después de iniciar sesión.</div></div>';
@@ -806,6 +814,7 @@ function connectCalendar(){
     if(resp&&resp.access_token){
      agendaToken=resp.access_token;
      agendaTokenExpiry=Date.now()+(Number(resp.expires_in||3600)-60)*1000;
+     try{sessionStorage.setItem("panel_casa_google_token",agendaToken);sessionStorage.setItem("panel_casa_google_token_expiry",String(agendaTokenExpiry));}catch(e){}
      agendaMessage("Conectado a Google Calendar · cargando eventos…");
      loadAgenda();
      if(agendaTimer)clearInterval(agendaTimer);
@@ -824,7 +833,7 @@ function calendarRequest(cal,from,to){
   "singleEvents=true","orderBy=startTime","maxResults=40"
  ].join("&");
  return fetch(url,{headers:{Authorization:"Bearer "+agendaToken}}).then(function(r){
-  if(!r.ok){if(r.status===401)agendaToken=null;throw new Error("Calendar API "+r.status);}
+  if(!r.ok){if(r.status===401){agendaToken=null;try{sessionStorage.removeItem("panel_casa_google_token");sessionStorage.removeItem("panel_casa_google_token_expiry");}catch(e){}}throw new Error("Calendar API "+r.status);}
   return r.json();
  }).then(function(j){return (j.items||[]).map(function(ev){ev._calendar=cal;return ev;});});
 }
@@ -863,9 +872,10 @@ function loadAgenda(){
  if(!agendaToken){agendaMessage("Conecta tu cuenta para consultar tus próximos eventos.");return;}
  var now=new Date(),from=now.toISOString(),to=new Date(now.getTime()+60*86400000).toISOString();
  agendaMessage("Actualizando agenda…");
- Promise.all(CALENDARS.map(function(cal){return calendarRequest(cal,from,to);})).then(function(results){
+ Promise.all(CALENDARS.map(function(cal){return calendarRequest(cal,from,to).catch(function(){return [];});})).then(function(results){
   var all=[];results.forEach(function(a){all=all.concat(a);});
   renderAgenda(all);
+  if(!agendaToken){agendaMessage("La sesión de Google ha caducado. Pulsa «Conectar Google» para volver a autorizar.");var login=$("agenda-login");if(login)login.textContent="Conectar Google";return;}
   agendaMessage("Actualizada: "+new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Amsterdam",hour:"2-digit",minute:"2-digit"}).format(new Date())+" · próximos 60 días");
   var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";
  }).catch(function(err){
@@ -874,6 +884,7 @@ function loadAgenda(){
  });
 }
 agendaShell();
+if(agendaToken&&Date.now()<agendaTokenExpiry)loadAgenda();
 
 /* --- TASKS 3.1: D1 persistente, recurrencias, subtareas e historial --- */
 var TASKS_API="https://panel-casa.alinageorgia1993.workers.dev/api/tasks";
@@ -993,10 +1004,13 @@ var routeOrigin='home',routeMargin=3,routeRainThreshold=0.5;
 function routeButtonState(){var a=$("route-home"),b=$("route-office");if(a)a.className=routeOrigin==='home'?'selected':'';if(b)b.className=routeOrigin==='office'?'selected':'';}
 function routeRender(){var box=$("route-recommend");if(!box)return;routeButtonState();var opts=[],ids=routeOrigin==='home'?[0,1]:[2],times=[10,12,10],now=Date.now();
  ids.forEach(function(i){if(hermesError[i]||!hermesLast[i]||now-hermesLast[i]>90000)return;(hermesData[i]||[]).forEach(function(d){var eta=(d.epoch*1000-now)/60000,leave=eta-times[i]-routeMargin;if(leave>=0)opts.push({i:i,eta:eta,leave:leave,line:d.line,epoch:d.epoch});});});
- opts.sort(function(a,b){return a.epoch-b.epoch;});var rainKnown=routeRain&&now-routeRainAt<20*60000,wet=false;
- if(rainKnown){var a=routeRain.slice(0,2);a.forEach(function(x){if(Number(x)>=routeRainThreshold)wet=true;});}
+ opts.sort(function(a,b){return a.epoch-b.epoch;}); var rainKnown=Array.isArray(routeRain)&&now-routeRainAt<20*60000,wet=false,rainFirst=-1;
+ if(rainKnown){
+  routeRain.slice(0,8).forEach(function(x,i){var amount=Number(x)||0;if(amount>=routeRainThreshold&&rainFirst<0)rainFirst=i;if(amount>=routeRainThreshold)wet=true;});
+ }
  var chosen=null;
- if(routeOrigin==='home'&&wet){opts.forEach(function(o){if(!chosen&&o.i===0)chosen=o;});}
+ if(routeOrigin==='home'&&wet&&rainFirst<=3){opts.forEach(function(o){if(!chosen&&o.i===0)chosen=o;});}
+ else if(routeOrigin==='home'&&wet){opts.forEach(function(o){if(!chosen&&(o.i===0||o.i===1))chosen=o;});}
  else if(routeOrigin==='home'&&!rainKnown){chosen=null;}
  else chosen=opts[0]||null;
  var note='',heading='';
@@ -1007,9 +1021,26 @@ function routeRender(){var box=$("route-recommend");if(!box)return;routeButtonSt
 $("route-home").addEventListener('click',function(){routeOrigin='home';routeRender();});
 $("route-office").addEventListener('click',function(){routeOrigin='office';routeRender();});
 setInterval(routeRender,10000);
-/* Tapo cost intentionally unavailable without authenticated data source. */
-function energyTile(){var p=$("papier");if(!p)return;var e=$("energy-total");if(!e){e=document.createElement('div');e.id='energy-total';p.appendChild(e);}e.textContent='⚡ Tapo este mes · Pendiente de conexión';}
-setInterval(energyTile,15000);
+/* Tapo P110 monthly monitoring through a configured Cloudflare proxy. */
+var tapoState={loaded:false,month:null,total:null,devices:[]};
+function energyTile(){
+ var p=$("papier");if(!p)return;
+ var e=$("energy-total");if(!e){e=document.createElement('div');e.id='energy-total';p.appendChild(e);}
+ if(!tapoState.loaded){e.textContent='⚡ Tapo este mes · Conectando…';return;}
+ if(tapoState.status==="OK"){e.textContent='⚡ Tapo '+(tapoState.month||"")+" · "+tapoState.total.toFixed(2)+" kWh combinados";}
+ else{e.textContent='⚡ Tapo este mes · Pendiente de autorización externa';}
+}
+function loadTapoMonthly(){
+ var month=new Date().toISOString().slice(0,7);
+ fetch("https://panel-casa.alinageorgia1993.workers.dev/api/tapo/monthly?month="+encodeURIComponent(month),{headers:{Accept:"application/json"},cache:"no-store"})
+ .then(function(r){return r.ok?r.json():r.json().catch(function(){return {status:"EXTERNAL_AUTH_REQUIRED"};});})
+ .then(function(data){
+  tapoState.loaded=true;tapoState.status=data.status;tapoState.month=data.month||month;tapoState.total=typeof data.total_kwh==="number"?data.total_kwh:0;tapoState.devices=Array.isArray(data.devices)?data.devices:[];
+  energyTile();
+ }).catch(function(){tapoState.loaded=true;tapoState.status="EXTERNAL_AUTH_REQUIRED";energyTile();});
+}
+loadTapoMonthly();
+setInterval(loadTapoMonthly,30*60*1000);
 
 tick();setInterval(tick,5000);
 setTimeout(function(){routeRender();energyTile();},1000);
