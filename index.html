@@ -603,6 +603,10 @@ html,body{width:100%;height:100%;overflow:hidden}
 @media(min-width:1200px){#s1 .top{height:122px;min-height:122px;max-height:122px;-webkit-flex-basis:122px;flex-basis:122px}#s1 .clockbox,#s1 .side{height:122px;max-height:122px}#s1 #time{font-size:68px}#s1 .hermes-big{font-size:26px}}
 @media(max-height:720px){#app{padding-top:54px;padding-bottom:8px}#s1 .top{height:92px;min-height:92px;max-height:92px;-webkit-flex-basis:92px;flex-basis:92px}#s1 .clockbox,#s1 .side{height:92px;max-height:92px}#s1 #time{font-size:49px}#s1 #date{font-size:11px}#s1 #tarif{font-size:9px;margin-top:2px}#s1 .bus,#s1 .cal{padding:7px 9px}#route-recommend{padding:3px 6px}#s1 .hermes-big{font-size:19px}#s1 #papier{min-height:30px;max-height:36px}}
 @media(max-width:760px){#app{padding:60px 8px 8px 62px}.glass-topbar{left:62px;right:8px}#tabs{left:5px;width:50px}#s1 .top{height:94px;min-height:94px;max-height:94px;-webkit-flex-basis:94px;flex-basis:94px}#s1 .clockbox,#s1 .side{height:94px;max-height:94px;padding:6px 9px}#s1 #time{font-size:42px}#s1 #date{font-size:10px}#s1 #tarif{font-size:8px}#s1 .bus,#s1 .cal{padding:7px 8px}#s1 .bus{-webkit-flex:1;flex:1}#s1 .cal{-webkit-flex:1;flex:1}#s1 .hermes-big{font-size:17px}#s1 .bus-stops>div{padding:3px 5px}}
+/* PANEL_CASA_BUS_SCHEDULES_V4 */
+.src-tag{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:8px;font-size:8px;font-weight:700;letter-spacing:.09em;vertical-align:2px;border:1px solid rgba(255,235,222,.3)}
+.src-live{color:#d3f5da;background:rgba(120,190,140,.22)}
+.src-sch{color:#ffe3bf;background:rgba(240,170,110,.22)}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -617,7 +621,7 @@ html,body{width:100%;height:100%;overflow:hidden}
       <div class="card side"><div class="weather-label">TIEMPO · EINDHOVEN</div><div class="weather-main"><div id="temp"></div><div id="rtxt">Cargando…</div></div><div id="rbars"></div></div>
     </div>
     <div class="row mid">
-      <div class="card bus"><div class="bus-heading"><h2>🚌 SALIDAS DE AUTOBÚS</h2><span class="bus-live">HERMES EN VIVO</span></div><div id="route-recommend"><div class="route-switch"><button id="route-home" class="selected" type="button">🏠 Casa</button><button id="route-office" type="button">🏢 Oficina</button></div><strong>Consultando rutas…</strong></div><div class="bus-stops"><div id="bus0"></div><div id="bus1"></div><div id="bus2"></div></div><div class="small" id="busup"></div></div>
+      <div class="card bus"><div class="bus-heading"><h2>🚌 SALIDAS DE AUTOBÚS</h2><span class="bus-live">EN VIVO · PROGRAMADO</span></div><div id="route-recommend"><div class="route-switch"><button id="route-home" class="selected" type="button">🏠 Casa</button><button id="route-office" type="button">🏢 Oficina</button></div><strong>Consultando rutas…</strong></div><div class="bus-stops"><div id="bus0"></div><div id="bus1"></div><div id="bus2"></div></div><div class="small" id="busup"></div></div>
       <div class="card cal" id="cal"></div>
     </div>
     <div class="card" id="papier"></div>
@@ -734,7 +738,17 @@ var HERMES=[
  {title:"WoensXL → Aeropuerto",line:["400"],direction:"Airport",directionAliases:["Airport","Eindhoven Airport","Vliegveld"],label:"400",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64052010%22,%22town%22:%22Eindhoven%22,%22name%22:%22WoensXL/ZH Catharina%22%7D"},
  {title:"BIC → WoensXL / Eindhoven Station",line:["400"],direction:"Eindhoven Station",directionAliases:["Eindhoven Station","Centraal Station","Station Eindhoven","WoensXL"],label:"400",stop:"https://www.hermes.nl/nl/resultaten/halte-informatie?stop=%7B%22stopid%22%3A%22NL:S:64100160%22,%22town%22:%22Eindhoven%22,%22name%22:%22BIC%22%7D"}
 ];
-var hermesData=[[],[],[]],hermesLast=[0,0,0],hermesError=[false,false,false];
+/* PANEL_CASA_BUS_SCHEDULES_V4: Hermes en directo + horarios programados (GTFS) */
+var hermesData=[[],[],[]],hermesLast=[0,0,0],hermesError=[false,false,false],hermesOkAt=[0,0,0];
+var BUS_KEYS=["churchilllaan","woensxl","bic"],BUS_NAMES=["Churchilllaan","WoensXL","BIC"];
+var schedData=[null,null,null],schedState=["loading","loading","loading"];
+var BUS_MESSAGES={
+ loading:"Consultando salidas…",
+ none:"No hay más salidas próximas en este trayecto.",
+ expired:"Horarios programados caducados y sin salidas en directo. Se renovarán automáticamente.",
+ unavailable:"Sin datos en directo ni horarios programados. Comprueba la parada antes de salir."
+};
+function hermesPayloadValid(payload){var r=payload&&payload.results;return Array.isArray(r)&&r.length>0&&!!r[0]&&Array.isArray(r[0].departures);}
 function parseHermesJson(payload,stop){
  var results=payload&&payload.results;
  if(!Array.isArray(results)||!results.length)return [];
@@ -759,32 +773,78 @@ function parseHermesJson(payload,stop){
  out.forEach(function(x){
   if(!unique.some(function(y){return y.line===x.line&&y.epoch===x.epoch;}))unique.push(x);
  });
- return unique.slice(0,2);
+ return unique.slice(0,6);
 }
 function hermesFetch(i){
- var stop=HERMES[i],proxy="https://panel-casa.alinageorgia1993.workers.dev/api/hermes?stop="+(["churchilllaan","woensxl","bic"][i]);
+ var stop=HERMES[i],proxy="https://panel-casa.alinageorgia1993.workers.dev/api/hermes?stop="+BUS_KEYS[i];
  fetch(proxy,{cache:"no-store",headers:{"Accept":"application/json"}})
  .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
- .then(function(payload){var d=parseHermesJson(payload,stop);if(!d.length)throw new Error("No hay salidas próximas para el destino configurado");hermesData[i]=d;hermesLast[i]=Date.now();hermesError[i]=false;renderHermes();})
+ .then(function(payload){
+  if(!hermesPayloadValid(payload))throw new Error("Respuesta de Hermes no válida");
+  hermesData[i]=parseHermesJson(payload,stop);hermesLast[i]=Date.now();hermesOkAt[i]=Date.now();hermesError[i]=false;renderHermes();
+ })
  .catch(function(){hermesError[i]=true;renderHermes();});
 }
+function loadSchedule(i){
+ fetch("data/hermes/"+BUS_KEYS[i]+".json?h="+Math.floor(Date.now()/3600000),{cache:"no-store",headers:{"Accept":"application/json"}})
+ .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+ .then(function(j){
+  var rows=Array.isArray(j&&j.departures)?j.departures:[],out=[];
+  rows.forEach(function(x){var e=Number(x&&x.epoch);if(x&&isFinite(e)&&e>0&&x.line)out.push({line:String(x.line),direction:String(x.destination||""),epoch:e});});
+  out.sort(function(a,b){return a.epoch-b.epoch;});
+  var until=Number(j&&j.valid_until);
+  if(!isFinite(until)||until<=0||!out.length)throw new Error("Horario no válido");
+  schedData[i]={validUntil:until,generatedAt:Number(j.generated_at)||0,departures:out};schedState[i]="ok";renderHermes();
+ })
+ .catch(function(){if(!schedData[i])schedState[i]="missing";renderHermes();});
+}
+/* Fuente de cada parada: en directo si hay datos recientes; si no, horario programado vigente; si no, estado explícito. */
+function busFor(i){
+ var nowMs=Date.now(),nowS=nowMs/1000;
+ var liveFresh=hermesOkAt[i]>0&&nowMs-hermesOkAt[i]<90000;
+ var live=liveFresh?hermesData[i].filter(function(d){return d.epoch>=nowS-60;}):[];
+ if(live.length)return {source:"live",list:live,state:"ok"};
+ var s=schedData[i];
+ if(s){
+  if(nowS>s.validUntil)return {source:"none",list:[],state:"expired"};
+  var up=s.departures.filter(function(d){return d.epoch>=nowS-30;});
+  if(up.length)return {source:"scheduled",list:up.slice(0,6),state:"ok"};
+  return {source:"none",list:[],state:"none"};
+ }
+ if(schedState[i]==="loading"&&!liveFresh)return {source:"none",list:[],state:"loading"};
+ return {source:"none",list:[],state:liveFresh?"none":"unavailable"};
+}
+function busMinutes(epoch){return Math.max(0,Math.ceil((epoch*1000-Date.now())/60000));}
+function busClock(ms){return new Date(ms).toLocaleTimeString('es-NL',{hour:'2-digit',minute:'2-digit'});}
 function renderHermes(){
  HERMES.forEach(function(stop,i){
   var box=$("bus"+i);if(!box)return;
-  var d=hermesData[i],html='<section class="bus-group"><div class="bus-route-title">'+stop.title+'</div><div class="hermes-line">'+stop.label+'</div>';
-  if(!d.length){html+='<div class="bus-state">'+(hermesError[i]?'No se pudo obtener la salida en vivo de Hermes.':'Consultando salidas actuales…')+'</div>';}
+  var b=busFor(i);
+  var tag=b.source==="live"?'<span class="src-tag src-live">EN VIVO</span>':(b.source==="scheduled"?'<span class="src-tag src-sch">PROGRAMADO</span>':'');
+  var html='<section class="bus-group"><div class="bus-route-title">'+esc(stop.title)+'</div><div><span class="hermes-line">'+esc(stop.label)+'</span>'+tag+'</div>';
+  if(!b.list.length){html+='<div class="bus-state">'+BUS_MESSAGES[b.state]+'</div>';}
   else{
-   var first=d[0],second=d[1],m=Math.max(0,Math.ceil((first.epoch*1000-Date.now())/60000));
-   html+='<div class="hermes-caption">Próximo bus · línea '+first.line+'</div><div class="hermes-big">En '+m+' minutos</div><div class="hermes-direction">Dirección: '+first.direction+'</div>';
-   if(second){var m2=Math.max(0,Math.ceil((second.epoch*1000-Date.now())/60000));html+='<div class="hermes-next-label">Siguiente · línea '+second.line+'</div><div class="hermes-next">En '+m2+' minutos</div><div class="hermes-direction">Dirección: '+second.direction+'</div>';}
+   var first=b.list[0],second=b.list[1];
+   html+='<div class="hermes-caption">'+(b.source==="live"?'Próximo bus':'Próximo horario programado')+' · línea '+esc(first.line)+'</div><div class="hermes-big">En '+busMinutes(first.epoch)+' minutos</div><div class="hermes-direction">Dirección: '+esc(first.direction)+' · sale a las '+busClock(first.epoch*1000)+'</div>';
+   if(second){html+='<div class="hermes-next-label">Siguiente · línea '+esc(second.line)+'</div><div class="hermes-next">En '+busMinutes(second.epoch)+' minutos · '+busClock(second.epoch*1000)+'</div>';}
    else{html+='<div class="hermes-next-label">Siguiente bus</div><div class="bus-state">Aún no hay otro horario disponible.</div>';}
   }
-  html+='<div class="bus-meta">'+(hermesLast[i]?'Actualizado '+new Date(hermesLast[i]).toLocaleTimeString('es-NL',{hour:'2-digit',minute:'2-digit'}):'Fuente: Hermes')+'</div></section>';
+  var meta;
+  if(b.source==="live")meta='Actualizado '+busClock(hermesOkAt[i]);
+  else if(b.source==="scheduled")meta='Horario programado (GTFS) · sin datos en directo para este trayecto';
+  else meta='Fuente: Hermes en directo y horarios GTFS';
+  html+='<div class="bus-meta">'+meta+'</div></section>';
   box.innerHTML=html;
  });
- $("busup").textContent="Salidas oficiales Hermes · consulta cada 25 segundos";
+ $("busup").textContent="Hermes en directo cuando está disponible; si no, horarios programados (GTFS).";
 }
-function startHermes(){renderHermes();HERMES.forEach(function(_,i){hermesFetch(i);});setInterval(function(){HERMES.forEach(function(_,i){hermesFetch(i);});},25000);setInterval(renderHermes,30000);}
+function startHermes(){
+ renderHermes();
+ HERMES.forEach(function(_,i){hermesFetch(i);loadSchedule(i);});
+ setInterval(function(){HERMES.forEach(function(_,i){hermesFetch(i);});},25000);
+ setInterval(function(){HERMES.forEach(function(_,i){loadSchedule(i);});},30*60*1000);
+ setInterval(renderHermes,15000);
+}
 /* --- agenda Google Calendar: OAuth de solo lectura + agenda agrupada --- */
 var GOOGLE_CLIENT_ID="338582084819-v6mm7auokf0ct40rni42h73nkcha0du2.apps.googleusercontent.com";
 var CALENDARS=[
@@ -1038,8 +1098,13 @@ for(q=0;q<tabs.length;q++){tabs[q].addEventListener("click",function(){
 /* V3: recommendation shares the existing Hermes and weather results. */
 var routeOrigin='home',routeMargin=3,routeRainThreshold=0.5;
 function routeButtonState(){var a=$("route-home"),b=$("route-office");if(a)a.className=routeOrigin==='home'?'selected':'';if(b)b.className=routeOrigin==='office'?'selected':'';}
-function routeRender(){var box=$("route-recommend");if(!box)return;routeButtonState();var opts=[],ids=routeOrigin==='home'?[0,1]:[2],times=[10,12,10],now=Date.now();
- ids.forEach(function(i){if(hermesError[i]||!hermesLast[i]||now-hermesLast[i]>90000)return;(hermesData[i]||[]).forEach(function(d){var eta=(d.epoch*1000-now)/60000,leave=eta-times[i]-routeMargin;if(leave>=0)opts.push({i:i,eta:eta,leave:leave,line:d.line,epoch:d.epoch});});});
+function routeRender(){var box=$("route-recommend");if(!box)return;routeButtonState();
+ var opts=[],ids=routeOrigin==='home'?[0,1]:[2],times=[10,12,10],now=Date.now(),incomplete=[];
+ ids.forEach(function(i){
+  var b=busFor(i);
+  if(b.state==="unavailable"||b.state==="expired"||b.state==="loading")incomplete.push(BUS_NAMES[i]);
+  b.list.forEach(function(d){var eta=(d.epoch*1000-now)/60000,leave=eta-times[i]-routeMargin;if(leave>=0)opts.push({i:i,eta:eta,leave:leave,line:d.line,epoch:d.epoch,source:b.source});});
+ });
  opts.sort(function(a,b){return a.epoch-b.epoch;}); var rainKnown=Array.isArray(routeRain)&&now-routeRainAt<20*60000,wet=false,rainFirst=-1;
  if(rainKnown){
   routeRain.slice(0,8).forEach(function(x,i){var amount=Number(x)||0;if(amount>=routeRainThreshold&&rainFirst<0)rainFirst=i;if(amount>=routeRainThreshold)wet=true;});
@@ -1051,8 +1116,11 @@ function routeRender(){var box=$("route-recommend");if(!box)return;routeButtonSt
  else chosen=opts[0]||null;
  var note='',heading='';
  if(!chosen){heading='Sin ruta recomendada';note=routeOrigin==='home'&&!rainKnown?'Previsión no disponible. Consulta las salidas antes de salir.':wet?'🌧️ Prioriza Churchilllaan, pero no hay salida alcanzable confirmada.':'No hay salidas alcanzables confirmadas.';}
- else{heading=chosen.leave<1?'SAL AHORA':'SAL EN '+Math.floor(chosen.leave)+' MIN';note=(wet&&routeOrigin==='home'?'🌧️ Lluvia prevista · ':'')+(chosen.i===0?'🚶 Churchilllaan':chosen.i===1?'🚲 WoensXL':'🚶 BIC')+' · línea '+chosen.line+' en '+Math.ceil(chosen.eta)+' min';}
- var controls=box.querySelector('.route-switch');box.innerHTML='';box.appendChild(controls);var strong=document.createElement('strong');strong.textContent=heading;box.appendChild(strong);var detail=document.createElement('div');detail.textContent=note;box.appendChild(detail);var sub=document.createElement('div');sub.className='route-sub';sub.textContent='Trayecto '+(chosen?times[chosen.i]:'10-12')+' min · margen provisional '+routeMargin+' min. Datos sujetos a cambios.';box.appendChild(sub);
+ else{heading=chosen.leave<1?'SAL AHORA':'SAL EN '+Math.floor(chosen.leave)+' MIN';note=(wet&&routeOrigin==='home'?'🌧️ Lluvia prevista · ':'')+(chosen.i===0?'🚶 Churchilllaan':chosen.i===1?'🚲 WoensXL':'🚶 BIC')+' · línea '+chosen.line+' en '+Math.ceil(chosen.eta)+' min'+(chosen.source==='scheduled'?' · horario programado':' · en directo');}
+ var controls=box.querySelector('.route-switch');box.innerHTML='';box.appendChild(controls);var strong=document.createElement('strong');strong.textContent=heading;box.appendChild(strong);var detail=document.createElement('div');detail.textContent=note;box.appendChild(detail);var sub=document.createElement('div');sub.className='route-sub';
+ var subText='Trayecto '+(chosen?times[chosen.i]:'10-12')+' min · margen provisional '+routeMargin+' min. '+(chosen&&chosen.source==='scheduled'?'Basado en horario programado, no en tiempo real.':'Datos sujetos a cambios.');
+ if(incomplete.length)subText+=' Comparación incompleta: sin datos de '+incomplete.join(', ')+'.';
+ sub.textContent=subText;box.appendChild(sub);
 }
 $("route-home").addEventListener('click',function(){routeOrigin='home';routeRender();});
 $("route-office").addEventListener('click',function(){routeOrigin='office';routeRender();});

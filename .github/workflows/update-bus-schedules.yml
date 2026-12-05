@@ -1,0 +1,48 @@
+name: Update bus schedules
+
+on:
+  schedule:
+    - cron: "40 2 * * *"   # 02:40 UTC = 03:40 or 04:40 in Eindhoven
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bus-schedules
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download national GTFS feed
+        run: |
+          curl --fail --location --retry 5 --retry-delay 15 --max-time 900 \
+            -o gtfs-nl.zip https://gtfs.ovapi.nl/nl/gtfs-nl.zip
+          python -c "import zipfile; assert zipfile.is_zipfile('gtfs-nl.zip')"
+
+      - name: Generate schedules for the three stops
+        run: python scripts/generate_hermes_schedules.py gtfs-nl.zip --days 3
+
+      - name: Validate generated files
+        run: python scripts/generate_hermes_schedules.py --validate data/hermes
+
+      - name: Commit changes
+        run: |
+          git config user.name "panel-casa-bot"
+          git config user.email "panel-casa-bot@users.noreply.github.com"
+          git add data/hermes
+          if git diff --cached --quiet; then
+            echo "No schedule changes."
+          else
+            git commit -m "chore: update bus schedules"
+            git push
+          fi
