@@ -1,68 +1,198 @@
-/* Panel Casa: route recommendation module (read-only). Include with:
-   <script src="panel-casa-ruta-inteligente.js" defer></script>
-   after existing application script. Does not alter existing Hermes / weather calls.
-*/
+/* Panel Casa Atardecer: read-only smart Hermes route recommendation. */
 (function () {
   'use strict';
-  var ROUTES = [
-    {stop:'churchilllaan', name:'Churchilllaan', mode:'🚶 A pie', minutes:10, direction:'Eindhoven Station', lines:['323','404'], context:'home'},
-    {stop:'woensxl', name:'WoensXL', mode:'🚲 En bicicleta', minutes:12, direction:'Airport', lines:['400'], context:'home'},
-    {stop:'bic', name:'BIC', mode:'🚶 A pie desde la oficina', minutes:10, direction:'Eindhoven Station', lines:['400'], context:'office'}
+
+  var CONFIG = {
+    safetyMarginMinutes: 3,
+    significantRainMmPer15Min: 0.5,
+    refreshMs: 30000,
+    requestCacheMs: 20000,
+    rainMaxAgeMs: 20 * 60 * 1000,
+    weatherUrl: 'https://api.open-meteo.com/v1/forecast?latitude=51.44&longitude=5.50&minutely_15=precipitation&forecast_minutely_15=8&timezone=Europe%2FAmsterdam'
+  };
+  var routes = [
+    { stop: 'churchilllaan', name: 'Churchilllaan', mode: '🚶 A pie', minutes: 10, direction: 'Eindhoven Station', lines: ['323', '404'], origin: 'home' },
+    { stop: 'woensxl', name: 'WoensXL', mode: '🚲 En bicicleta', minutes: 12, direction: 'Airport', lines: ['400'], origin: 'home' },
+    { stop: 'bic', name: 'BIC', mode: '🚶 A pie desde la oficina', minutes: 10, direction: 'Eindhoven Station', lines: ['400'], origin: 'office' }
   ];
-  var margin=3; // Suggested buffer, not confirmed by user
-  var state={rain:null, departures:{}, updated:0, rainUpdated:0, errors:{}};
-  var origin='home';
-  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
-  function init(){
-    var host=document.querySelector('.bus')||document.querySelector('.buses');
-    if(!host)return;
-    var card=el('section','pc-route-card');card.id='pc-route-advice';
-    var controls=el('div','pc-route-controls');
-    var title=el('strong','', '🧭 ¿Cómo voy hoy?');controls.appendChild(title);
-    var home=el('button','','🏠 Desde casa');var office=el('button','','🏢 Desde oficina');
-    home.type=office.type='button';
-    home.onclick=function(){origin='home';render();};office.onclick=function(){origin='office';render();};
-    controls.appendChild(home);controls.appendChild(office);
-    card.appendChild(controls);card.appendChild(el('div','pc-route-result','Consultando autobuses y lluvia…'));
-    host.parentNode.insertBefore(card,host);
-    var css=el('style');css.textContent='\
-.pc-route-card{flex:none;padding:12px 16px;border:1px solid rgba(255,238,221,.45);border-radius:18px;background:linear-gradient(125deg,rgba(78,44,67,.75),rgba(36,32,57,.8));color:#fff6ef;box-shadow:inset 0 1px rgba(255,255,255,.18),0 8px 25px rgba(28,15,32,.16);font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}\
-.pc-route-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}.pc-route-controls strong{font-size:15px;margin-right:auto}.pc-route-controls button{border:1px solid rgba(255,233,216,.3);background:rgba(255,235,217,.12);border-radius:12px;padding:7px 9px;font-size:11px;min-height:34px;color:#fff5ee}.pc-route-controls button[aria-pressed="true"]{background:rgba(249,185,146,.36);border-color:rgba(255,235,217,.55)}\
-.pc-route-result{font-size:13px;line-height:1.45}.pc-route-result strong{font-size:17px}.pc-route-note{font-size:10px;color:#e8c8bd;margin-top:4px}@media(max-height:700px){.pc-route-card{padding:8px 11px}.pc-route-result{font-size:11px}.pc-route-result strong{font-size:14px}}';
-    document.head.appendChild(css);
-    state.home=home;state.office=office;state.result=card.querySelector('.pc-route-result');
-    render();refresh();setInterval(refresh,30000);setInterval(render,10000);
+  var state = { rain: null, rainAt: 0, departures: {}, errors: {}, weatherError: false, lastUpdate: 0 };
+  var origin = 'home';
+  var requestCache = Object.create(null);
+  var refreshPending = false;
+
+  function node(tag, className, text) {
+    var result = document.createElement(tag);
+    if (className) result.className = className;
+    if (text !== undefined) result.textContent = text;
+    return result;
   }
-  function fetchWeather(){
-    return fetch('https://api.open-meteo.com/v1/forecast?latitude=51.44&longitude=5.50&minutely_15=precipitation&forecast_minutely_15=8&timezone=Europe%2FAmsterdam',{cache:'no-store'})
-      .then(function(r){if(!r.ok)throw Error('Weather '+r.status);return r.json();})
-      .then(function(j){var arr=j.minutely_15&&j.minutely_15.precipitation;if(!Array.isArray(arr)||!arr.length)throw Error('Missing precipitation');state.rain=arr;state.rainUpdated=Date.now();})
-      .catch(function(){state.rain=null;state.rainUpdated=0;});
+
+  // Coalesce duplicate route-module requests and briefly reuse their responses.
+  function getJson(url) {
+    var now = Date.now(), cached = requestCache[url];
+    if (cached && cached.promise) return cached.promise.then(function (data) { return data; });
+    if (cached && now - cached.at < CONFIG.requestCacheMs) return Promise.resolve(cached.data);
+    var entry = { at: now, promise: null, data: null };
+    entry.promise = fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        entry.data = data;
+        entry.at = Date.now();
+        entry.promise = null;
+        return data;
+      }, function (error) {
+        delete requestCache[url];
+        throw error;
+      });
+    requestCache[url] = entry;
+    return entry.promise;
   }
-  function fetchRoute(route){
-    return fetch('https://panel-casa.alinageorgia1993.workers.dev/api/hermes?stop='+route.stop,{cache:'no-store',headers:{Accept:'application/json'}})
-      .then(function(r){if(!r.ok)throw Error('Hermes '+r.status);return r.json();})
-      .then(function(j){var results=j&&j.results||[];var deps=results[0]&&results[0].departures;if(!Array.isArray(deps))throw Error('Missing departures');var now=Date.now()/1000;var list=[];
-        deps.forEach(function(d){var t=d.tripdata||{},line=String((t.route||{}).route_short_name||''),dir=String(d.stop_headsign||t.trip_headsign||''),epoch=Number(d.realtime_departure_time||d.departure_time||0);
-          if(route.lines.indexOf(line)>=0&&dir.toLowerCase().indexOf(route.direction.toLowerCase())>=0&&epoch>now-60)list.push({line:line,epoch:epoch,direction:dir});
-        });list.sort(function(a,b){return a.epoch-b.epoch;});state.departures[route.stop]=list;state.errors[route.stop]=false;})
-      .catch(function(){state.errors[route.stop]=true;state.departures[route.stop]=null;});
+
+  function readDepartures(route) {
+    var url = 'https://panel-casa.alinageorgia1993.workers.dev/api/hermes?stop=' + encodeURIComponent(route.stop);
+    return getJson(url).then(function (payload) {
+      var results = payload && payload.results;
+      var deps = Array.isArray(results) && results[0] && results[0].departures;
+      if (!Array.isArray(deps)) throw new Error('Hermes departures unavailable');
+      var now = Date.now() / 1000, list = [];
+      deps.forEach(function (item) {
+        var trip = item.tripdata || {}, tripRoute = trip.route || {};
+        var line = String(tripRoute.route_short_name || '');
+        var direction = String(item.stop_headsign || trip.trip_headsign || '');
+        var epoch = Number(item.realtime_departure_time || item.departure_time || 0);
+        if (epoch > 100000000000) epoch = epoch / 1000;
+        if (route.lines.indexOf(line) >= 0 && direction.toLowerCase().indexOf(route.direction.toLowerCase()) >= 0 && epoch > now - 60) {
+          list.push({ line: line, direction: direction, epoch: epoch });
+        }
+      });
+      list.sort(function (a, b) { return a.epoch - b.epoch; });
+      state.departures[route.stop] = list;
+      state.errors[route.stop] = false;
+    }).catch(function () {
+      state.departures[route.stop] = null;
+      state.errors[route.stop] = true;
+    });
   }
-  function refresh(){Promise.all([fetchWeather()].concat(ROUTES.map(fetchRoute))).then(function(){state.updated=Date.now();render();});}
-  function rainfallFor(minutes){if(!state.rain||Date.now()-state.rainUpdated>20*60000)return null;var n=Math.min(state.rain.length,Math.max(1,Math.ceil((minutes+margin)/15)));return Math.max.apply(null,state.rain.slice(0,n));}
-  function render(){if(!state.result)return;state.home.setAttribute('aria-pressed',origin==='home'?'true':'false');state.office.setAttribute('aria-pressed',origin==='office'?'true':'false');
-    var routes=ROUTES.filter(function(r){return r.context===origin;});var rain=rainfallFor(15);var wet=rain!==null&&rain>=0.5; // Proposed threshold; tune after user testing
-    var options=[];routes.forEach(function(r){var list=state.departures[r.stop];if(!list)return;list.forEach(function(d){var eta=Math.ceil((d.epoch*1000-Date.now())/60000);var leave=eta-r.minutes-margin;if(leave>=0)options.push({route:r,dep:d,eta:eta,leave:leave});});});
-    options.sort(function(a,b){return a.dep.epoch-b.dep.epoch;});
-    if(!options.length){state.result.textContent='No hay una salida alcanzable confirmada para este trayecto. Consulta las salidas Hermes; no se recomienda una ruta sin datos suficientes.';return;}
-    var chosen;
-    if(origin==='home'&&wet){chosen=options.filter(function(o){return o.route.stop==='churchilllaan';})[0];if(!chosen){state.result.textContent='🌧️ Se prevé lluvia durante el trayecto. Churchilllaan es la opción a pie, pero no hay un autobús alcanzable confirmado. Comprueba las próximas salidas.';return;}}
-    else chosen=options[0];
-    var o=chosen;var weatherNote=origin==='office'?'Trayecto desde la oficina.':rain===null?'Previsión de lluvia no disponible; recomendación basada solo en horarios.':wet?'🌧️ Lluvia prevista: se prioriza ir andando a Churchilllaan.':'🌤️ Sin lluvia intensa prevista: se comparan salidas alcanzables.';
-    var heading=(o.leave<=1?'SAL AHORA': 'SAL EN '+o.leave+' MIN');
-    state.result.textContent='';var h=el('strong','',heading);state.result.appendChild(h);
-    state.result.appendChild(el('div','',o.route.mode+' · '+o.route.name+' · línea '+o.dep.line+' en '+o.eta+' min'));
-    state.result.appendChild(el('div','pc-route-note',weatherNote+' Trayecto '+o.route.minutes+' min + margen propuesto '+margin+' min. Horarios sujetos a cambios.'));
+
+  function readWeather() {
+    return getJson(CONFIG.weatherUrl).then(function (payload) {
+      var values = payload && payload.minutely_15 && payload.minutely_15.precipitation;
+      if (!Array.isArray(values) || !values.length) throw new Error('Rain forecast unavailable');
+      state.rain = values;
+      state.rainAt = Date.now();
+      state.weatherError = false;
+    }).catch(function () {
+      state.rain = null;
+      state.rainAt = 0;
+      state.weatherError = true;
+    });
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+
+  function refresh() {
+    if (refreshPending) return;
+    refreshPending = true;
+    Promise.all([readWeather()].concat(routes.map(readDepartures))).then(function () {
+      state.lastUpdate = Date.now();
+      refreshPending = false;
+      render();
+    }, function () {
+      refreshPending = false;
+      render();
+    });
+  }
+
+  function init() {
+    var bus = document.querySelector('.bus');
+    if (!bus || document.getElementById('pc-route-advice')) return;
+    var card = node('section', 'pc-route-card');
+    card.id = 'pc-route-advice';
+    card.setAttribute('aria-live', 'polite');
+    var controls = node('div', 'pc-route-controls');
+    controls.appendChild(node('strong', '', '🧭 Ruta recomendada'));
+    var home = node('button', '', '🏠 Desde casa');
+    var office = node('button', '', '🏢 Desde oficina');
+    home.type = office.type = 'button';
+    home.addEventListener('click', function () { origin = 'home'; render(); });
+    office.addEventListener('click', function () { origin = 'office'; render(); });
+    controls.appendChild(home);
+    controls.appendChild(office);
+    card.appendChild(controls);
+    card.appendChild(node('div', 'pc-route-result', 'Consultando salidas y lluvia…'));
+    // Keep recommendation within the Hermes glass panel, above its heading and all three stops.
+    bus.insertBefore(card, bus.firstChild);
+
+    var style = node('style');
+    style.textContent = '.pc-route-card{flex:none;padding:7px 10px;margin:0 0 7px;border:1px solid rgba(255,235,224,.22);border-radius:15px;background:linear-gradient(125deg,rgba(78,44,67,.62),rgba(36,32,57,.68));color:#fff8f1;box-shadow:0 5px 14px rgba(29,13,22,.15)}' +
+      '.pc-route-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}.pc-route-controls strong{font-size:12px;margin-right:auto}.pc-route-controls button{border:1px solid rgba(255,220,207,.28);border-radius:9px;background:rgba(226,147,126,.13);color:inherit;padding:5px 8px;font:inherit;font-size:10px;min-height:28px}.pc-route-controls button[aria-pressed=true]{background:rgba(232,161,138,.3);border-color:rgba(255,220,207,.55)}' +
+      '.pc-route-result{font-size:11px;line-height:1.3}.pc-route-result strong{font-size:14px}.pc-route-note{font-size:9px;color:#e8c8bd;margin-top:3px}.pc-route-warning{color:#ffe0a6;font-weight:650}.pc-route-card~.bus-heading{margin-top:0}' +
+      '@media(min-width:761px) and (max-width:1100px) and (orientation:landscape){.pc-route-card{padding:6px 9px;margin-bottom:5px}.pc-route-controls{margin-bottom:3px}.pc-route-result{font-size:10px}.pc-route-note{font-size:8px}}' +
+      '@media(max-height:700px){.pc-route-card{padding:5px 8px}.pc-route-controls button{padding:4px 7px;min-height:26px}}';
+    document.head.appendChild(style);
+    card._home = home;
+    card._office = office;
+    card._result = card.querySelector('.pc-route-result');
+    render();
+    refresh();
+    setInterval(refresh, CONFIG.refreshMs);
+    setInterval(render, 10000);
+  }
+
+  function rainAmount() {
+    if (!state.rain || Date.now() - state.rainAt > CONFIG.rainMaxAgeMs) return null;
+    return Math.max.apply(Math, state.rain.slice(0, 2).map(function (value) { return Number(value) || 0; }));
+  }
+
+  function render() {
+    var card = document.getElementById('pc-route-advice');
+    if (!card || !card._result) return;
+    card._home.setAttribute('aria-pressed', origin === 'home' ? 'true' : 'false');
+    card._office.setAttribute('aria-pressed', origin === 'office' ? 'true' : 'false');
+    var result = card._result, rain = rainAmount();
+    var wet = rain !== null && rain >= CONFIG.significantRainMmPer15Min;
+    var candidates = [];
+    routes.filter(function (route) { return route.origin === origin; }).forEach(function (route) {
+      var departures = state.departures[route.stop];
+      if (!departures) return;
+      departures.forEach(function (departure) {
+        var minutesUntil = (departure.epoch * 1000 - Date.now()) / 60000;
+        var walkAndBuffer = route.minutes + CONFIG.safetyMarginMinutes;
+        if (minutesUntil + 0.0001 >= walkAndBuffer) {
+          candidates.push({ route: route, departure: departure, eta: Math.max(0, Math.ceil(minutesUntil)), leave: Math.max(0, Math.floor(minutesUntil - walkAndBuffer)) });
+        }
+      });
+    });
+    candidates.sort(function (a, b) { return a.departure.epoch - b.departure.epoch; });
+
+    var errors = routes.filter(function (route) { return route.origin === origin && state.errors[route.stop]; });
+    var unavailable = errors.length > 0 || state.weatherError || !state.lastUpdate;
+    var choice = null;
+    if (origin === 'home' && wet) {
+      choice = candidates.filter(function (item) { return item.route.stop === 'churchilllaan'; })[0] || null;
+    } else {
+      choice = candidates[0] || null;
+    }
+
+    result.textContent = '';
+    if (unavailable) {
+      result.appendChild(node('div', 'pc-route-warning', '⚠️ Datos en vivo incompletos; verifica las salidas Hermes antes de salir.'));
+    }
+    if (origin === 'home' && wet && !choice) {
+      result.appendChild(node('strong', '', '🌧️ Lluvia significativa: Churchilllaan recomendada'));
+      result.appendChild(node('div', 'pc-route-warning', 'No hay una salida de Churchilllaan que puedas alcanzar con el margen configurado. No se recomienda otro autobús con lluvia.'));
+    } else if (!choice) {
+      result.appendChild(node('div', 'pc-route-warning', 'No hay salidas alcanzables confirmadas para este trayecto. No se recomienda ningún autobús.'));
+    } else {
+      result.appendChild(node('strong', '', choice.leave <= 0 ? 'SAL AHORA' : 'SAL EN ' + choice.leave + ' MIN'));
+      result.appendChild(node('div', '', choice.route.mode + ' · ' + choice.route.name + ' · línea ' + choice.departure.line + ' en ' + choice.eta + ' min'));
+      if (origin === 'home' && wet) result.appendChild(node('div', '', '🌧️ Lluvia significativa: Churchilllaan elegida automáticamente.'));
+      result.appendChild(node('div', 'pc-route-note', (rain === null ? 'Previsión de lluvia no disponible; ' : '') + 'Trayecto ' + choice.route.minutes + ' min + margen configurable ' + CONFIG.safetyMarginMinutes + ' min. Horarios sujetos a cambios.'));
+    }
+    if (state.lastUpdate) result.appendChild(node('div', 'pc-route-note', 'Actualizado ' + new Date(state.lastUpdate).toLocaleTimeString('es-NL', { hour: '2-digit', minute: '2-digit' })));
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
