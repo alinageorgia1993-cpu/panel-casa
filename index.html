@@ -609,6 +609,44 @@ html,body{width:100%;height:100%;overflow:hidden}
 .src-sch{color:#ffe3bf;background:rgba(240,170,110,.22)}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+
+/* PANEL_CASA_APPROVED_LAYOUT_START */
+/* Diseño aprobado: cabecera horizontal, autobuses oscuros 68%, agenda 32%, marfil y cristal. */
+:root{--bg:#e9e3da;--card:#eee8df;--text:#192430;--muted:#6d7073;--acc:#cda978;--ok:#567c5d;--warn:#bb8851}
+html,body{background:#e9e3da!important;color:#192430!important}
+#app{background:radial-gradient(ellipse at 12% 8%,#f9f5ee 0%,transparent 50%),linear-gradient(135deg,#f1ebe2,#ded5ca)!important;background-image:radial-gradient(ellipse at 12% 8%,#f9f5ee 0%,transparent 50%),linear-gradient(135deg,#f1ebe2,#ded5ca)!important;padding:64px 15px 14px 85px!important;gap:12px!important}
+.glass-topbar,#tabs,#s1 .clockbox,#s1 .side,#s1 .cal,#s1 #papier{background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(238,230,219,.77))!important;color:#1c2933!important;border:1.5px solid rgba(255,255,255,.9)!important;box-shadow:inset 1px 1px 2px rgba(255,255,255,.96),7px 10px 18px rgba(94,79,67,.18),-5px -5px 14px rgba(255,255,255,.7)!important;border-radius:24px!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+.glass-topbar{left:85px!important;right:15px!important;top:10px!important;height:44px!important}
+#tabs{left:12px!important;width:62px!important;gap:8px!important}#tabs button{color:#36444f!important}#tabs button.on{background:#eee3d4!important;color:#1a2934!important;box-shadow:inset 2px 2px 5px #d2c7b8,inset -2px -2px 5px #fff!important}
+.brand-copy strong,.brand-copy span,.topbar-date,.system-pill{color:#263540!important}.brand-mark{background:#f6efe4!important;color:#2b3c49!important}
+#s1{display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:column!important;flex-direction:column!important;gap:12px!important;min-height:0!important}
+#s1 .row.top{display:-webkit-flex!important;display:flex!important;-webkit-flex:0 0 108px!important;flex:0 0 108px!important;height:108px!important;min-height:108px!important;max-height:108px!important;gap:12px!important;margin:0!important}
+#s1 .clockbox,#s1 .side{height:108px!important;min-height:0!important;max-height:108px!important;margin:0!important;padding:10px 22px!important;box-sizing:border-box!important}
+#s1 .clockbox{-webkit-flex:1.65 1 0!important;flex:1.65 1 0!important}#s1 .side{-webkit-flex:1 1 0!important;flex:1 1 0!important}
+#s1 #time{font-size:clamp(59px,7vw,82px)!important;line-height:1!important;font-weight:350!important;color:#15212c!important;text-shadow:none!important}
+#s1 #date,#s1 .weather-label,#s1 #rtxt{color:#66717a!important}#s1 #temp{color:#1a2833!important;font-size:39px!important}
+#s1 .row.mid{display:-webkit-flex!important;display:flex!important;-webkit-flex:1 1 auto!important;flex:1 1 auto!important;min-height:0!important;gap:12px!important;margin:0!important;overflow:hidden!important}
+#s1 .bus{background:linear-gradient(145deg,#343a3c,#1e282f 60%,#17242d)!important;border:1.5px solid rgba(255,255,255,.76)!important;box-shadow:inset 1px 1px 2px rgba(255,255,255,.38),8px 12px 20px rgba(74,64,55,.28),0 12px 18px -12px rgba(246,217,169,.95)!important;color:#fff9f0!important;border-radius:24px!important;-webkit-flex:2.1 1 0!important;flex:2.1 1 0!important;min-width:0!important;min-height:0!important;overflow:auto!important;-webkit-overflow-scrolling:touch;padding:15px 18px!important;margin:0!important}
+#s1 .cal{-webkit-flex:1 1 0!important;flex:1 1 0!important;min-width:215px!important;min-height:0!important;overflow:auto!important;-webkit-overflow-scrolling:touch;padding:15px!important;margin:0!important}
+#s1 .bus-heading h2{color:#fff8ee!important;font-size:17px!important}#s1 .bus-route-title,#s1 .hermes-direction,#s1 .hermes-caption,#s1 .hermes-next-label,#s1 .bus-meta,#s1 #busup{color:#e5d9ca!important}
+#s1 .bus-stops{display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:column!important;flex-direction:column!important;gap:9px!important}
+#s1 .bus-stops>div{background:linear-gradient(140deg,rgba(255,255,255,.11),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.42)!important;border-radius:17px!important;box-shadow:inset 1px 1px 2px rgba(255,255,255,.22),3px 5px 10px rgba(0,0,0,.12)!important;padding:10px 13px!important;min-height:88px!important;box-sizing:border-box!important}
+#s1 .hermes-big{color:#ffe0af!important;font-size:clamp(26px,3vw,37px)!important;line-height:1.06!important}#s1 .hermes-next{color:#f4e4d0!important;font-size:16px!important}
+#s1 .hermes-line,.src-tag{background:#f0dcc2!important;color:#28323a!important;border-color:rgba(255,255,255,.3)!important}
+#s1 .bus-live{color:#d5edc9!important;border-color:#9cbd8c!important;background:rgba(108,143,99,.25)!important}
+#route-recommend{background:linear-gradient(140deg,#f4ede4,#dfd4c6)!important;border:1px solid #fff!important;border-radius:17px!important;box-shadow:0 0 12px rgba(255,222,165,.33)!important;padding:9px 13px!important;margin-bottom:9px!important;color:#1f2a33!important}
+#route-recommend strong,#route-recommend .route-sub{color:#28323b!important}.route-switch button,.agenda-btn{background:#f1e8dd!important;color:#26343f!important;border:1px solid #fff!important;border-radius:13px!important}.route-switch button.selected{background:#d5b37f!important;color:#fff!important}
+#s1 .cal-head h2,#s1 .agenda-event-title,#s1 .agenda-date strong{color:#253440!important}#s1 .agenda-event-meta,.agenda-empty,#s1 .agenda-status{color:#68747c!important}
+#s1 #papier{flex:0 0 40px!important;-webkit-flex:0 0 40px!important;height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;padding:8px 15px!important;box-sizing:border-box!important;color:#354650!important;overflow:hidden!important}
+#pc-wifi-btn{position:fixed!important;top:77px!important;right:25px!important;bottom:auto!important;z-index:9998!important;background:linear-gradient(145deg,#fff9f0,#e6dacc)!important;color:#25313b!important;border:1px solid #fff!important;border-radius:26px!important;box-shadow:4px 6px 12px rgba(78,65,54,.2),inset 1px 1px 2px #fff!important;padding:12px 16px!important}
+#pc-wifi-card{background:#f2ebe1!important;color:#24313c!important}#pc-wifi-card p{color:#64707b!important}
+#night,#energy-total{display:none!important}
+@media(max-height:730px){#s1 .row.top{height:91px!important;min-height:91px!important;max-height:91px!important;flex-basis:91px!important}#s1 .clockbox,#s1 .side{height:91px!important;max-height:91px!important}#s1 #time{font-size:57px!important}#s1 .bus-stops>div{min-height:78px!important}#s1 #papier{height:33px!important;min-height:33px!important;max-height:33px!important;flex-basis:33px!important}}
+@media(max-width:800px){#app{padding:60px 8px 8px 65px!important}.glass-topbar{left:65px!important;right:8px!important}#tabs{left:5px!important;width:51px!important}#s1 .bus{flex:1.75 1 0!important}#s1 .cal{flex:1 1 0!important;min-width:190px!important}#s1 #time{font-size:46px!important}#s1 .hermes-big{font-size:23px!important}#pc-wifi-btn{top:69px!important;right:12px!important}}
+/* PANEL_CASA_APPROVED_LAYOUT_END */
+
+</style>
 </head>
 <body>
 <div id="night"><div id="ntime"></div></div>
