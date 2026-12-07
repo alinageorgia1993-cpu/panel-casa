@@ -35,7 +35,7 @@ const jsonResponse = (body, status = 200, origin = "") =>
   response(JSON.stringify(body), status, "application/json; charset=utf-8", origin);
 const isValidOrigin = (request) => {
   const origin = request.headers.get("Origin");
-  return !origin || ALLOWED_ORIGINS.has(origin);
+  return !origin || ALLOWED_ORIGINS.has(origin) || origin === new URL(request.url).origin;
 };
 const isValidDate = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const isValidTime = (value) => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -77,10 +77,133 @@ const validateTasksIdentity = async (request, env) => {
   }
 };
 
+/* ===== PANEL CASA: acceso solo desde casa + Mi casa (Smart Life / escenas) ===== */
+const clientIp = (request) => String(request.headers.get("CF-Connecting-IP") || "").trim().toLowerCase();
+const homeIpList = (env) => String(env.HOME_IPS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+const isHomeIp = (ip, list) => !!ip && list.some(rule => rule.endsWith("*") ? ip.startsWith(rule.slice(0, -1)) : ip === rule);
+const hexOf = (buffer) => Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+const sha256Hex = async (text) => hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+const hmacHexUpper = async (secret, text) => {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hexOf(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))).toUpperCase();
+};
+const tuyaConfigured = (env) => !!(env.TUYA_CLIENT_ID && env.TUYA_CLIENT_SECRET && env.TUYA_DEVICE_IDS);
+const tuyaDeviceIds = (env) => String(env.TUYA_DEVICE_IDS || "").split(",").map(v => v.trim()).filter(v => /^[A-Za-z0-9]{6,40}$/.test(v));
+let tuyaTokenCache = { token: null, expires: 0 };
+const tuyaFetch = async (env, method, path, bodyText, token) => {
+  const base = String(env.TUYA_BASE_URL || "https://openapi.tuyaeu.com").replace(/\/+$/, "");
+  const t = Date.now().toString();
+  const stringToSign = [method, await sha256Hex(bodyText || ""), "", path].join("\n");
+  const sign = await hmacHexUpper(env.TUYA_CLIENT_SECRET, env.TUYA_CLIENT_ID + (token || "") + t + stringToSign);
+  const headers = { "client_id": env.TUYA_CLIENT_ID, "sign": sign, "t": t, "sign_method": "HMAC-SHA256" };
+  if (token) headers["access_token"] = token;
+  if (bodyText) headers["Content-Type"] = "application/json";
+  const upstream = await fetch(base + path, { method, headers, body: bodyText || undefined });
+  return upstream.json();
+};
+const tuyaToken = async (env) => {
+  if (tuyaTokenCache.token && Date.now() < tuyaTokenCache.expires) return tuyaTokenCache.token;
+  const data = await tuyaFetch(env, "GET", "/v1.0/token?grant_type=1", "", "");
+  if (!data || !data.success || !data.result || !data.result.access_token) throw new Error("TUYA_AUTH_FAILED");
+  tuyaTokenCache = { token: data.result.access_token, expires: Date.now() + Math.max(60, Number(data.result.expire_time) - 120) * 1000 };
+  return tuyaTokenCache.token;
+};
+const tuyaCall = async (env, method, path, bodyText) => {
+  let data = await tuyaFetch(env, method, path, bodyText, await tuyaToken(env));
+  if (data && data.success === false && Number(data.code) === 1010) {
+    tuyaTokenCache = { token: null, expires: 0 };
+    data = await tuyaFetch(env, method, path, bodyText, await tuyaToken(env));
+  }
+  return data;
+};
+const HOME_CODES = ["control", "percent_control", "manual_feed", "switch", "switch_1", "switch_led", "switch_go", "power_go"];
+const homeAllowedCodes = (env) => HOME_CODES.concat(String(env.TUYA_EXTRA_CODES || "").split(",").map(v => v.trim()).filter(v => /^[a-z0-9_]{1,40}$/.test(v)));
+const homeScenes = (env) => {
+  try {
+    const list = JSON.parse(env.HOME_SCENES_JSON || "[]");
+    return Array.isArray(list) ? list.filter(s => s && /^[A-Za-z0-9_-]{1,40}$/.test(String(s.id || "")) && /^https:\/\//.test(String(s.url || ""))) : [];
+  } catch (_) { return []; }
+};
+const handleHome = async (request, env, url, origin) => {
+  if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
+  if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
+  /* Los mandos no llevan login: solo se sirven si el acceso está limitado a la IP de casa. */
+  if (!homeIpList(env).length) return jsonResponse({ configured: false, status: "HOME_LOCK_REQUIRED", devices: [], scenes: [] }, 503, origin);
+  const scenes = homeScenes(env);
+  if (url.pathname === "/api/home" && request.method === "GET") {
+    const publicScenes = scenes.map(s => ({ id: String(s.id), label: String(s.label || s.id).slice(0, 40), group: String(s.group || "Escenas").slice(0, 30) }));
+    if (!tuyaConfigured(env)) return jsonResponse({ configured: false, status: "SMARTLIFE_NOT_CONFIGURED", devices: [], scenes: publicScenes }, 200, origin);
+    try {
+      const data = await tuyaCall(env, "GET", "/v1.0/devices?device_ids=" + tuyaDeviceIds(env).join(","), "");
+      if (!data || !data.success) return jsonResponse({ configured: true, status: "SMARTLIFE_ERROR", code: data && data.code || null, devices: [], scenes: publicScenes }, 502, origin);
+      const raw = Array.isArray(data.result) ? data.result : (data.result && Array.isArray(data.result.devices) ? data.result.devices : (data.result && Array.isArray(data.result.list) ? data.result.list : []));
+      const devices = raw.map(d => ({ id: String(d.id), name: String(d.name || "").slice(0, 60), category: String(d.category || ""), online: d.online === true, status: Array.isArray(d.status) ? d.status.slice(0, 40).map(s => ({ code: String(s.code), value: s.value })) : [] }));
+      return jsonResponse({ configured: true, status: "OK", devices, scenes: publicScenes, feed_max: Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2) }, 200, origin);
+    } catch (_) {
+      return jsonResponse({ configured: true, status: "SMARTLIFE_ERROR", devices: [], scenes: publicScenes }, 502, origin);
+    }
+  }
+  if (url.pathname === "/api/home/command" && request.method === "POST") {
+    if (!tuyaConfigured(env)) return jsonResponse({ error: "SMARTLIFE_NOT_CONFIGURED" }, 503, origin);
+    let body;
+    try { body = await parseJsonBody(request); } catch (_) { return jsonResponse({ error: "INVALID_JSON_BODY" }, 400, origin); }
+    const deviceId = String(body.device_id || "");
+    const code = String(body.code || "");
+    let value = body.value;
+    if (tuyaDeviceIds(env).indexOf(deviceId) < 0) return jsonResponse({ error: "DEVICE_NOT_ALLOWED" }, 403, origin);
+    if (homeAllowedCodes(env).indexOf(code) < 0) return jsonResponse({ error: "CODE_NOT_ALLOWED" }, 403, origin);
+    const kind = typeof value;
+    if (!(kind === "boolean" || (kind === "number" && isFinite(value)) || (kind === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(value)))) return jsonResponse({ error: "INVALID_VALUE" }, 400, origin);
+    if (code === "manual_feed") {
+      const max = Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2);
+      if (kind !== "number" || value < 1) return jsonResponse({ error: "INVALID_VALUE" }, 400, origin);
+      value = Math.min(Math.round(value), max);
+    }
+    if (code === "percent_control") {
+      if (kind !== "number") return jsonResponse({ error: "INVALID_VALUE" }, 400, origin);
+      value = Math.max(0, Math.min(100, Math.round(value)));
+    }
+    try {
+      const data = await tuyaCall(env, "POST", "/v1.0/devices/" + deviceId + "/commands", JSON.stringify({ commands: [{ code, value }] }));
+      if (!data || !data.success) return jsonResponse({ error: "SMARTLIFE_ERROR", code: data && data.code || null }, 502, origin);
+      return jsonResponse({ ok: true }, 200, origin);
+    } catch (_) {
+      return jsonResponse({ error: "SMARTLIFE_ERROR" }, 502, origin);
+    }
+  }
+  if (url.pathname === "/api/home/scene" && request.method === "POST") {
+    let body;
+    try { body = await parseJsonBody(request); } catch (_) { return jsonResponse({ error: "INVALID_JSON_BODY" }, 400, origin); }
+    const scene = scenes.find(s => String(s.id) === String(body.id || ""));
+    if (!scene) return jsonResponse({ error: "SCENE_NOT_FOUND" }, 404, origin);
+    try {
+      const upstream = await fetch(String(scene.url), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (!upstream.ok) return jsonResponse({ error: "SCENE_UPSTREAM_ERROR", http_status: upstream.status }, 502, origin);
+      return jsonResponse({ ok: true }, 200, origin);
+    } catch (_) {
+      return jsonResponse({ error: "SCENE_UPSTREAM_ERROR" }, 502, origin);
+    }
+  }
+  return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
+    /* Diagnóstico: devuelve solo la IP de quien pregunta, para configurar HOME_IPS. */
+    if (url.pathname === "/api/whoami") {
+      if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
+      const list = homeIpList(env);
+      return jsonResponse({ ip: clientIp(request), lock_enabled: list.length > 0, allowed: list.length ? isHomeIp(clientIp(request), list) : true }, 200, origin);
+    }
+    /* Si HOME_IPS está definido, todo el panel y sus APIs responden solo a esa conexión. */
+    const homeIps = homeIpList(env);
+    if (homeIps.length && !isHomeIp(clientIp(request), homeIps)) {
+      if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
+      return jsonResponse({ error: "HOME_NETWORK_ONLY", message: "Panel Casa solo funciona desde el Wi-Fi de casa." }, 403, origin);
+    }
+    if (url.pathname === "/api/home" || url.pathname.startsWith("/api/home/")) return handleHome(request, env, url, origin);
     if (url.pathname === "/api/hermes") {
       if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
       if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
