@@ -1377,7 +1377,12 @@ function startHermes(){
  setInterval(renderHermes,15000);
 }
 /* --- agenda Google Calendar: OAuth de solo lectura + agenda agrupada --- */
+/* OAuth: el Client ID actual pertenece al proyecto de alinacalendarassistant@gmail.com.
+   Para que el proyecto sea de Alina, crear un cliente Web nuevo en Google Cloud con
+   alinageorgia1993@gmail.com, autorizar el origen del panel y sustituir solo este valor
+   (y GOOGLE_CLIENT_ID en Cloudflare para las tareas). */
 var GOOGLE_CLIENT_ID="338582084819-v6mm7auokf0ct40rni42h73nkcha0du2.apps.googleusercontent.com";
+var GOOGLE_ACCOUNT_EMAIL="alinageorgia1993@gmail.com";
 var CALENDARS=[
  {id:"alinageorgia1993@gmail.com",name:"Alina",owner:"Alina",color:"#b7794c"},
  {id:"i31jakd1kfame3uctdr6vt4v88@group.calendar.google.com",name:"Alina · Trabajo",owner:"Alina",color:"#c5b1d8"},
@@ -1389,7 +1394,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){retu
 function agendaShell(){
  $("cal").innerHTML='<div class="cal-head"><div><h2>Agenda</h2><div style="font-size:11px;color:#8995a5;margin-top:2px"><span style="color:#b7794c">● Alina</span> · <span style="color:#7d9b76">● Juntos</span> · <span style="color:#4c7a9b">● Pedro</span></div></div><div class="agenda-actions"><button class="agenda-btn" id="agenda-login" type="button">Conectar</button></div></div>'
  +'<div class="agenda-status" id="agenda-status">Solo lectura. Tus eventos, los de Pedro si comparte su calendario contigo, y como «Juntos» los planes donde añadas a Pedro como asistente.</div>'
- +'<div class="agenda-list" id="agenda-list"><div class="agenda-empty">Pulsa <b>Conectar</b> una vez con tu cuenta de Google.</div></div>';
+ +'<div class="agenda-list" id="agenda-list"><div class="agenda-empty">Pulsa <b>Conectar</b> y elige <b>alinageorgia1993@gmail.com</b>.</div></div>';
  $("agenda-login").addEventListener("click",function(){connectCalendar();});
 }
 function agendaSetConnecting(on){
@@ -1399,7 +1404,7 @@ function agendaSetConnecting(on){
 function agendaConnectHelp(){
  agendaSetConnecting(false);
  var el=$("agenda-status");
- if(el)el.innerHTML='Google no ha abierto el acceso. Si ves <b>Error 400: origin_mismatch</b>, autoriza <b>https://panel-casa.alinageorgia1993.workers.dev</b> como <i>Authorized JavaScript origin</i> en <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console</a>, guarda, espera unos minutos y pulsa Conectar otra vez.';
+ if(el)el.innerHTML='Google no ha abierto el acceso. Si ves <b>Error 400: origin_mismatch</b>, autoriza <b>https://panel-casa.alinageorgia1993.workers.dev</b> como <i>Authorized JavaScript origin</i> en el proyecto de Google Cloud dueño del cliente OAuth. El cliente actual es del proyecto de <b>alinacalendarassistant@gmail.com</b>: hay que añadir el origen entrando con esa cuenta, o crear un cliente Web nuevo entrando con <b>alinageorgia1993@gmail.com</b> y pasarme su Client ID para sustituirlo. Después guarda, espera unos minutos y pulsa Conectar otra vez eligiendo <b>alinageorgia1993@gmail.com</b>.';
  var list=$("agenda-list");
  if(list&&!agendaToken)list.innerHTML='<div class="agenda-empty">Falta autorizar el panel en Google. Sigue el paso de arriba y vuelve a pulsar <b>Conectar</b>.</div>';
 }
@@ -1425,12 +1430,17 @@ function agendaRenewToken(explicit){
  if(agendaRenewing&&!explicit)return;
  agendaRenewing=true;
  if(explicit){
-  agendaSetConnecting(true);agendaMessage("Abriendo Google… elige tu cuenta de Alina.");
+  agendaSetConnecting(true);agendaMessage("Abriendo Google… elige alinageorgia1993@gmail.com.");
   if(agendaConnectTimer)clearTimeout(agendaConnectTimer);
   agendaConnectTimer=setTimeout(function(){if(agendaRenewing&&!agendaToken)agendaConnectHelp();},12000);
  }
- try{agendaTokenClient.requestAccessToken({prompt:explicit?"consent":"none"});}
+ try{agendaTokenClient.requestAccessToken({prompt:explicit?"select_account":"none",login_hint:GOOGLE_ACCOUNT_EMAIL});}
  catch(e){agendaRenewing=false;if(agendaConnectTimer)clearTimeout(agendaConnectTimer);if(explicit)agendaConnectHelp();else agendaReconnectState();}
+}
+function agendaVerifyAccount(token){
+ return fetch("https://openidconnect.googleapis.com/v1/userinfo",{headers:{Authorization:"Bearer "+token}})
+ .then(function(r){if(!r.ok)throw new Error("userinfo "+r.status);return r.json();})
+ .then(function(u){return String(u.email||"").toLowerCase()===GOOGLE_ACCOUNT_EMAIL;});
 }
 function connectCalendar(){
  agendaSetConnecting(true);agendaMessage("Abriendo Google…");
@@ -1444,10 +1454,13 @@ function connectCalendar(){
  try{
   agendaTokenClient=google.accounts.oauth2.initTokenClient({
    client_id:GOOGLE_CLIENT_ID,
+   login_hint:GOOGLE_ACCOUNT_EMAIL,
    scope:"https://www.googleapis.com/auth/calendar.readonly openid email",
    callback:function(resp){
     agendaRenewing=false;if(agendaConnectTimer)clearTimeout(agendaConnectTimer);agendaSetConnecting(false);
     if(resp&&resp.access_token){
+     agendaVerifyAccount(resp.access_token).then(function(ok){
+      if(!ok){agendaToken=null;agendaTokenExpiry=0;try{localStorage.removeItem("pc-google-connected");}catch(e){} agendaMessage("Has elegido otra cuenta. Pulsa Conectar y elige alinageorgia1993@gmail.com.");var bb=$("agenda-login");if(bb)bb.textContent="Conectar";return;}
      agendaToken=resp.access_token;
      agendaTokenExpiry=Date.now()+(Number(resp.expires_in||3600)-60)*1000;
      try{localStorage.setItem("pc-google-connected","1");}catch(e){} agendaMessage("Conectado a Google Calendar · cargando eventos…");
@@ -1457,6 +1470,7 @@ function connectCalendar(){
      agendaTimer=setInterval(function(){if(agendaToken&&Date.now()<agendaTokenExpiry){loadAgenda();}else agendaReconnectState();},5*60*1000);
      agendaScheduleRenewal();
      var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";
+      }).catch(function(){agendaConnectHelp();});
     }else agendaConnectHelp();
    },
    error_callback:function(err){
@@ -1583,10 +1597,10 @@ agendaShell();
 function connectCalendarSilent(){
  if(!window.google||!google.accounts||!google.accounts.oauth2)return;
  try{
-  agendaTokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:"https://www.googleapis.com/auth/calendar.readonly openid email",
+  agendaTokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,login_hint:GOOGLE_ACCOUNT_EMAIL,scope:"https://www.googleapis.com/auth/calendar.readonly openid email",
    callback:function(resp){agendaRenewing=false;if(resp&&resp.access_token){agendaToken=resp.access_token;agendaTokenExpiry=Date.now()+(Number(resp.expires_in||3600)-60)*1000;loadAgenda();taskLoad();if(agendaTimer)clearInterval(agendaTimer);agendaTimer=setInterval(function(){if(agendaToken&&Date.now()<agendaTokenExpiry){loadAgenda();}else agendaReconnectState();},5*60*1000);agendaScheduleRenewal();var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";}else{agendaMessage("Pulsa Conectar para ver tu agenda actualizada.");}},
    error_callback:function(){agendaRenewing=false;agendaMessage("Pulsa Conectar para ver tu agenda actualizada.");}});
-  agendaRenewing=true;agendaTokenClient.requestAccessToken({prompt:"none"});
+  agendaRenewing=true;agendaTokenClient.requestAccessToken({prompt:"none",login_hint:GOOGLE_ACCOUNT_EMAIL});
  }catch(e){agendaMessage("Pulsa Conectar para ver tu agenda actualizada.");}
 }
 
