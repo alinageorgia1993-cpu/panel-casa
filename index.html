@@ -2251,12 +2251,15 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   function doorBtn(label,state,cls){return '<div class="dc-row dc-door '+cls+'" role="status"><span class="dc-label">'+esc(label)+'</span><span class="dc-pill door-pill">'+esc(state)+'</span></div>';}
   function render(){
    var used={},out="",j,d,cur,state;
-   for(j=0;j<4;j++){d=find(["tapo","p110"],used);cur=d?val(d,"switch"):undefined;
+   var tapoDefaults=["Calefactor dormitorio","Mesa noche","Lampara blanca","Calefactor","Luz roja"];
+   function normName(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
+   function findTapo(wanted){var k;for(k=0;k<devices.length;k++){if(used[k])continue;if(devices[k].source!=="tapo"&&String(devices[k].category||"").indexOf("tapo")<0)continue;if(normName(devices[k].name)===normName(wanted)){used[k]=true;return devices[k];}}for(k=0;k<devices.length;k++){if(used[k])continue;if(devices[k].source!=="tapo"&&String(devices[k].category||"").indexOf("tapo")<0)continue;if(!devices[k].name||/^Tapo\s+P?\d+$/i.test(devices[k].name)){used[k]=true;return devices[k];}}return null;}
+   for(j=0;j<tapoDefaults.length;j++){d=findTapo(tapoDefaults[j]);cur=d?val(d,"switch"):undefined;
     var offline=!!(d&&d.error),alias=d&&d.name&&!/^Tapo\s+P?\d+$/i.test(d.name)?d.name:null;
-    var label=esc((d&&deviceNames[d.id])||alias||("Tapo "+(j+1)));
-    state=!configured?"Sin conectar":(!d?(tapoDetail?"Error Tapo":"Sin conectar"):(offline?"Sin conexión":(cur===true?"Encendido":(cur===false?"Apagado":"Tocar"))));
-    out+=btn(label+(d?' <span class="dc-edit" data-rename="'+esc(d.id)+'" title="Cambiar nombre">✎</span>':""),state,cur===true?"is-on":"",!configured||!d||busy||offline,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tapo")+'" data-code="switch" title="'+esc(offline&&d.error?(d.error.message+" ("+d.error.code+")"):state)+'"');
-    if(offline&&!msg)msg=((d&&deviceNames[d.id])||alias||("Tapo "+(j+1)))+": "+(d.error.message||"sin conexión")+(d.error.code?" ("+d.error.code+")":"")+" · revisa que esté enchufado y en Wi-Fi 2,4 GHz";
+    var label=esc((d&&deviceNames[d.id])||alias||tapoDefaults[j]);
+    state=!configured?"Sin conectar":(!d?(tapoDetail?"Error Tapo":"Sin conectar"):(offline?"Solo en Local":(cur===true?"Encendido":(cur===false?"Apagado":"Tocar"))));
+    out+=btn(label+(d?' <span class="dc-edit" data-rename="'+esc(d.id)+'" title="Cambiar nombre">✎</span>':""),state,cur===true?"is-on":"",!configured||!d||busy||offline,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tapo")+'" data-code="switch" title="'+esc(offline?"Solo en Local: control remoto desactivado. En la app Tapo abre el enchufe, ajustes y activa Control remoto. Si sale Desconectado, reconéctalo al Wi-Fi 2,4 GHz.":state)+'"');
+    if(offline&&!msg)msg="Solo en Local = control remoto desactivado: app Tapo > enchufe > ⚙ > Control remoto. Desconectado = reconectar Wi-Fi 2,4 GHz.";
    }
    d=find(["lord archibald wc","arenero","litter","msp"],used);cur=d?val(d,"switch"):undefined;
    out+=actionBtn("Arenero",!d?"—":"Limpiar",cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="switch" data-confirm="¿Activar la limpieza del arenero de Archi ahora?"');

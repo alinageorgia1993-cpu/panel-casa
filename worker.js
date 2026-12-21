@@ -162,7 +162,7 @@ const tapoBases = (env) => {
 };
 const TAPO_ERROR_MESSAGES = {
   "-20104": "TP-Link rechazó la petición (parámetro no válido)",
-  "-20571": "TP-Link marca el enchufe sin conexión en su nube",
+  "-20571": "Solo en Local: control remoto desactivado en Tapo; actívalo en ajustes del enchufe",
   "-20601": "email o contraseña de Tapo incorrectos",
   "-20651": "sesión de Tapo caducada",
   "-20655": "sesión de Tapo caducada",
