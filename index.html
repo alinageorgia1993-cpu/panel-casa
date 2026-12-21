@@ -1144,7 +1144,7 @@ img,iframe{max-width:100%}
 
     </div>
   </div>
-  <div id="tabs"><button class="on" data-s="s1">🏠 Inicio</button><button data-s="s2">🛒 Cocina</button><button data-s="s3">✓ Tasks</button><button data-s="s4" id="tab-home" style="display:none">🏡 Mi casa</button></div>
+  <div id="tabs"><button class="on" data-s="s1">🏠 Inicio</button><button data-s="s2">🛒 Cocina</button><button data-s="s3">✓ Tasks</button><button data-s="s4" id="tab-home">🏡 Mi casa</button></div>
 </div>
 <script>
 (function(){
@@ -1302,27 +1302,35 @@ function busFor(i){
 }
 function busMinutes(epoch){return Math.max(0,Math.ceil((epoch*1000-Date.now())/60000));}
 function busClock(ms){return new Date(ms).toLocaleTimeString('es-NL',{hour:'2-digit',minute:'2-digit'});}
+function busWhen(epoch){
+ var mins=busMinutes(epoch),clock=busClock(epoch*1000);
+ if(mins<1)return "Ahora · "+clock;
+ if(mins<60)return "En "+mins+" min · "+clock;
+ var h=Math.floor(mins/60),m=mins%60;
+ return clock+" · en "+h+" h"+(m?" "+m+" min":"");
+}
 function renderHermes(){
  HERMES.forEach(function(stop,i){
   var box=$("bus"+i);if(!box)return;
   var b=busFor(i);
-  var tag=b.source==="live"?'<span class="src-tag src-live">EN VIVO</span>':(b.source==="scheduled"?'<span class="src-tag src-sch">PROGRAMADO</span>':'');
-  var html='<section class="bus-group"><div class="bus-route-title">'+esc(stop.title)+'</div><div><span class="hermes-line">'+esc(stop.label)+'</span>'+tag+'</div>';
+  var tag=b.source==="live"?'<span class="src-tag src-live">EN VIVO</span>':(b.source==="scheduled"?'<span class="src-tag src-sch">PROGRAMADO</span>':'<span class="src-tag src-none">SIN DATOS</span>');
+  var html='<section class="bus-group"><div class="bus-route-head"><div class="bus-route-title">'+esc(stop.title)+'</div><span class="hermes-line">'+esc(stop.label)+'</span>'+tag+'</div>';
   if(!b.list.length){html+='<div class="bus-state">'+BUS_MESSAGES[b.state]+'</div>';}
   else{
-   var first=b.list[0],second=b.list[1];
-   html+='<div class="hermes-caption">'+(b.source==="live"?'Próximo bus':'Próximo horario programado')+' · línea '+esc(first.line)+'</div><div class="hermes-big">En '+busMinutes(first.epoch)+' minutos</div><div class="hermes-direction">Dirección: '+esc(first.direction)+' · sale a las '+busClock(first.epoch*1000)+'</div>';
-   if(second){html+='<div class="hermes-next-label">Siguiente · línea '+esc(second.line)+'</div><div class="hermes-next">En '+busMinutes(second.epoch)+' minutos · '+busClock(second.epoch*1000)+'</div>';}
-   else{html+='<div class="hermes-next-label">Siguiente bus</div><div class="bus-state">Aún no hay otro horario disponible.</div>';}
+   var first=b.list[0];
+   html+='<div class="hermes-big">'+busWhen(first.epoch)+'</div><div class="hermes-direction">Línea '+esc(first.line)+' · dirección '+esc(first.direction)+'</div>';
+   if(b.list.length>1){
+    html+='<div class="bus-next-list">';
+    for(var k=1;k<Math.min(4,b.list.length);k++){html+='<span>'+esc(b.list[k].line)+' · '+busClock(b.list[k].epoch*1000)+'</span>';}
+    html+='</div>';
+   }
   }
-  var meta;
-  if(b.source==="live")meta='Actualizado '+busClock(hermesOkAt[i]);
-  else if(b.source==="scheduled")meta='Horario programado (GTFS) · sin datos en directo para este trayecto';
-  else meta='Fuente: Hermes en directo y horarios GTFS';
+  var meta=b.source==="live"?'Hermes en directo · actualizado '+busClock(hermesOkAt[i]):(b.source==="scheduled"?'Horario programado GTFS · el directo no publica salidas ahora':'Hermes + GTFS · reintentando cada 25 s');
   html+='<div class="bus-meta">'+meta+'</div></section>';
   box.innerHTML=html;
  });
- $("busup").textContent="Hermes en directo cuando está disponible; si no, horarios programados (GTFS).";
+ var up=$("busup");if(up)up.textContent="Las tres paradas, siempre visibles. En vivo cuando Hermes publica; si no, horario programado.";
+ if(typeof routeRender==="function")routeRender();
 }
 function startHermes(){
  renderHermes();
@@ -1341,7 +1349,7 @@ var CALENDARS=[
 var agendaToken=null,agendaTokenExpiry=0,agendaTimer=null,agendaRenewTimer=null,agendaTokenClient=null,agendaRenewing=false;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
 function agendaShell(){
- $("cal").innerHTML='<div class="cal-head"><div><h2>Mi agenda</h2><div style="font-size:11px;color:#8995a5;margin-top:2px">Próximos eventos</div></div><div class="agenda-actions"><button class="agenda-btn" id="agenda-login">Conectar</button></div></div><div class="agenda-status" id="agenda-status">Conecta tu cuenta para consultar tus próximos eventos.</div><div class="agenda-list" id="agenda-list"><div class="agenda-empty">Tu agenda aparecerá aquí después de iniciar sesión.</div></div>';
+ $("cal").innerHTML='<div class="cal-head"><div><h2>Mi agenda</h2><div style="font-size:11px;color:#8995a5;margin-top:2px">Próximos eventos</div></div><div class="agenda-actions"><button class="agenda-btn" id="agenda-login">Conectar</button></div></div><div class="agenda-status" id="agenda-status">Conecta tu cuenta para consultar tus próximos eventos.</div><div class="agenda-list" id="agenda-list"><div class="agenda-empty">Pulsa <b>Conectar</b> una vez con tu cuenta de Google. Después el panel intentará reconectar solo y guardará una copia para que nunca se vea vacío.</div></div>';
  $("agenda-login").addEventListener("click",function(){connectCalendar();});
 }
 function agendaMessage(msg){var el=$("agenda-status");if(el)el.textContent=msg;}
@@ -1379,7 +1387,7 @@ function connectCalendar(){
     if(resp&&resp.access_token){
      agendaToken=resp.access_token;
      agendaTokenExpiry=Date.now()+(Number(resp.expires_in||3600)-60)*1000;
-     agendaMessage("Conectado a Google Calendar · cargando eventos…");
+     try{localStorage.setItem("pc-google-connected","1");}catch(e){} agendaMessage("Conectado a Google Calendar · cargando eventos…");
      loadAgenda();
      taskLoad();
      if(agendaTimer)clearInterval(agendaTimer);
@@ -1443,7 +1451,9 @@ function loadAgenda(){
   var all=[];results.forEach(function(a){all=all.concat(a);});
   renderAgenda(all);
   if(!agendaToken){agendaReconnectState();return;}
-  agendaMessage("Actualizada: "+new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Amsterdam",hour:"2-digit",minute:"2-digit"}).format(new Date())+" · próximos 60 días");
+  var atTxt=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Amsterdam",hour:"2-digit",minute:"2-digit"}).format(new Date());
+  agendaMessage("Actualizada "+atTxt+" · próximos 60 días");
+  try{localStorage.setItem("pc-agenda-cache",JSON.stringify({at:atTxt,html:$("agenda-list").innerHTML}));}catch(e){}
   var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";
  }).catch(function(err){
   if(!agendaToken)agendaReconnectState();
@@ -1451,7 +1461,21 @@ function loadAgenda(){
  });
 }
 agendaShell();
-if(agendaToken&&Date.now()<agendaTokenExpiry)loadAgenda();
+(function(){
+ var cached=null;try{cached=JSON.parse(localStorage.getItem("pc-agenda-cache")||"null");}catch(e){}
+ if(cached&&cached.html){$("agenda-list").innerHTML=cached.html;agendaMessage("Última agenda guardada ("+cached.at+"). Pulsa Conectar para actualizar.");}
+ var was=false;try{was=localStorage.getItem("pc-google-connected")==="1";}catch(e){}
+ if(was){agendaMessage("Reconectando con Google…");var tries=0;var iv=setInterval(function(){tries++;if(window.google&&google.accounts&&google.accounts.oauth2){clearInterval(iv);connectCalendarSilent();}else if(tries>20){clearInterval(iv);agendaMessage("Pulsa Conectar para ver tu agenda.");}},500);}
+})();
+function connectCalendarSilent(){
+ if(!window.google||!google.accounts||!google.accounts.oauth2)return;
+ try{
+  agendaTokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:"https://www.googleapis.com/auth/calendar.readonly openid email",
+   callback:function(resp){agendaRenewing=false;if(resp&&resp.access_token){agendaToken=resp.access_token;agendaTokenExpiry=Date.now()+(Number(resp.expires_in||3600)-60)*1000;loadAgenda();taskLoad();if(agendaTimer)clearInterval(agendaTimer);agendaTimer=setInterval(function(){if(agendaToken&&Date.now()<agendaTokenExpiry){loadAgenda();}else agendaReconnectState();},5*60*1000);agendaScheduleRenewal();var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";}else{agendaMessage("Pulsa Conectar para ver tu agenda actualizada.");}},
+   error_callback:function(){agendaRenewing=false;agendaMessage("Pulsa Conectar para ver tu agenda actualizada.");}});
+  agendaRenewing=true;agendaTokenClient.requestAccessToken({prompt:"none"});
+ }catch(e){agendaMessage("Pulsa Conectar para ver tu agenda actualizada.");}
+}
 
 /* --- TASKS 3.1: D1 persistente, recurrencias, subtareas e historial --- */
 var TASKS_API="https://panel-casa.alinageorgia1993.workers.dev/api/tasks";
@@ -1602,7 +1626,7 @@ function routeRender(){var box=$("route-recommend");if(!box)return;routeButtonSt
  else chosen=opts[0]||null;
  var note='',heading='';
  if(!chosen){heading='Sin ruta recomendada';note=routeOrigin==='home'&&!rainKnown?'Previsión no disponible. Consulta las salidas antes de salir.':wet?'🌧️ Prioriza Churchilllaan, pero no hay salida alcanzable confirmada.':'No hay salidas alcanzables confirmadas.';}
- else{heading=chosen.leave<1?'SAL AHORA':'SAL EN '+Math.floor(chosen.leave)+' MIN';note=(wet&&routeOrigin==='home'?'🌧️ Lluvia prevista · ':'')+(chosen.i===0?'🚶 Churchilllaan':chosen.i===1?'🚲 WoensXL':'🚶 BIC')+' · línea '+chosen.line+' en '+Math.ceil(chosen.eta)+' min'+(chosen.source==='scheduled'?' · horario programado':' · en directo');}
+ else{heading=chosen.leave<1?'Sal ahora':(chosen.leave<90?'Sal en '+Math.floor(chosen.leave)+' min':'Próxima salida útil a las '+busClock(chosen.epoch*1000));note=(wet&&routeOrigin==='home'?'🌧️ Lluvia prevista · ':'')+(chosen.i===0?'🚶 Churchilllaan':chosen.i===1?'🚲 WoensXL':'🚶 BIC')+' · línea '+chosen.line+' en '+Math.ceil(chosen.eta)+' min'+(chosen.source==='scheduled'?' · horario programado':' · en directo');}
  var controls=box.querySelector('.route-switch');box.innerHTML='';box.appendChild(controls);var strong=document.createElement('strong');strong.textContent=heading;box.appendChild(strong);var detail=document.createElement('div');detail.textContent=note;box.appendChild(detail);var sub=document.createElement('div');sub.className='route-sub';
  var subText='Trayecto '+(chosen?times[chosen.i]:'10-12')+' min · margen provisional '+routeMargin+' min. '+(chosen&&chosen.source==='scheduled'?'Basado en horario programado, no en tiempo real.':'Datos sujetos a cambios.');
  if(incomplete.length)subText+=' Comparación incompleta: sin datos de '+incomplete.join(', ')+'.';
@@ -1723,9 +1747,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!body)return;
     var devices=data&&data.devices?data.devices:[],scenes=data&&data.scenes?data.scenes:[];
     var show=devices.length>0||scenes.length>0;
-    if(tab)tab.style.display=show?"":"none";
+    if(tab)tab.style.display="";
     if(msg)msg.textContent=note||(failed?"Sin respuesta · mostrando el último estado conocido":"");
-    if(!show){body.innerHTML='<div class="home-empty">Todavía no hay dispositivos conectados.</div>';return;}
+    if(!show){body.innerHTML='<div class="home-empty">Sin conectar todavía: falta vincular SmartLife/Tuya y pasar los Tapo a Casa-iot. Abajo ves tus dispositivos y qué falta para cada uno.</div>';return;}
     var names=[],groups={},i,g,out="";
     for(i=0;i<devices.length;i++){g=groupOf(devices[i]);if(!groups[g]){groups[g]=[];names.push(g);}groups[g].push(card(devices[i]));}
     for(i=0;i<names.length;i++){out+='<div class="home-group"><h3>'+esc(names[i])+'</h3><div class="home-grid">'+groups[names[i]].join("")+'</div></div>';}
@@ -1938,5 +1962,66 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
 })();
 </script>
+
+<style>
+/* PANEL_CASA_FINAL_V3: jerarquia clara, tarjetas consistentes, beige elegante.
+   Ultima capa: ordena sin reescribir las capas historicas. */
+:root{--pc-bg:#e9e3da;--pc-card:#f6f1e8;--pc-ink:#1d2933;--pc-muted:#5d6a72;--pc-gold:#c9a86a;--pc-dark:#22303a;--pc-line:rgba(90,75,58,.16)}
+html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
+#app{gap:14px!important}
+.card{border-radius:22px!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 10px 26px rgba(94,79,67,.14)!important}
+#s1 h2,#s2 h2,#s3 h2,#s4 h2{font-size:17px!important;letter-spacing:.02em!important;margin:0 0 10px!important}
+.bus-heading{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;gap:10px;margin-bottom:10px}
+.bus-live{font-size:10px!important;letter-spacing:.12em!important;padding:5px 9px!important;border-radius:999px!important;white-space:nowrap}
+#route-recommend{border-radius:18px!important;padding:12px 14px!important;margin:0 0 12px!important}
+#route-recommend strong{font-size:19px!important;line-height:1.25!important}
+.route-switch{display:-webkit-flex;display:flex;gap:8px;margin-bottom:8px;float:none!important}
+.route-switch button{-webkit-flex:1;flex:1;min-height:48px;border-radius:14px!important;font-size:15px!important;font-weight:650}
+#s1 .bus-stops{display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:column!important;flex-direction:column!important;gap:10px!important}
+#s1 .bus-stops>div{position:relative!important;height:auto!important;min-height:0!important;padding:14px 16px!important;border-radius:18px!important;overflow:visible!important}
+.bus-route-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#s1 .bus-route-title{font-size:14px!important;font-weight:700!important;-webkit-flex:1;flex:1;min-width:150px}
+#s1 .hermes-big{position:static!important;font-size:30px!important;line-height:1.15!important;margin:8px 0 2px!important;white-space:normal!important}
+#s1 .hermes-direction{position:static!important;font-size:14px!important;line-height:1.35!important}
+.bus-next-list{display:-webkit-flex;display:flex;gap:8px;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin-top:10px}
+.bus-next-list span{background:rgba(255,248,238,.14);border:1px solid rgba(255,248,238,.35);border-radius:999px;padding:6px 11px;font-size:14px;font-weight:650;color:#fff3df}
+#s1 .bus-meta{position:static!important;display:block!important;margin-top:10px!important;font-size:11.5px!important;white-space:normal!important;max-width:100%!important}
+.bus-state{font-size:15px!important;line-height:1.45!important;padding:8px 0 2px!important}
+.src-none{opacity:.75}
+#s1 .cal{padding:16px!important}
+.cal-head{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:flex-start;align-items:flex-start;gap:10px}
+.agenda-btn{min-height:48px!important;padding:10px 18px!important;border-radius:14px!important;font-size:15px!important;font-weight:700!important;background:var(--pc-dark)!important;color:#f6ecd9!important}
+#s1 .agenda-status{font-size:12.5px!important;line-height:1.4!important;margin:4px 0 8px!important}
+.agenda-empty{font-size:14.5px!important;line-height:1.55!important;padding:12px 2px!important}
+#s1 .agenda-event-title{font-size:14px!important}
+#s1 .agenda-event-meta{font-size:12px!important}
+#papier.pap-hide{display:none!important}
+#hoy{background:var(--pc-dark)!important;border-radius:18px!important;color:#f6ecd9!important}
+#hoy b{color:var(--pc-gold)!important}
+#tabs{border-radius:20px!important}
+#tabs button{border-radius:14px!important;font-weight:650}
+#domotica{border-radius:22px!important;background:var(--pc-card)!important;color:var(--pc-ink)!important;border:1px solid rgba(255,255,255,.85)}
+#domotica button{background:var(--pc-dark)!important;color:#f6ecd9!important;border-radius:16px!important}
+#domotica button[disabled]{background:#cfc4b4!important;color:#5d5347!important;opacity:1!important}
+@media(max-width:768px){
+ #app{padding:calc(70px + env(safe-area-inset-top,0px)) 12px calc(100px + env(safe-area-inset-bottom,0px))!important;gap:12px!important}
+ #s1 .row.top{-webkit-flex-direction:row!important;flex-direction:row!important}
+ #s1 .clockbox{-webkit-flex:1.35;flex:1.35}
+ #s1 .side{-webkit-flex:1;flex:1}
+ #s1 #time{font-size:44px!important}
+ #s1 #date{font-size:14px!important}
+ #s1 #temp{font-size:32px!important}
+ #s1 .hermes-big{font-size:27px!important}
+ #tabs button{font-size:12.5px!important;padding:4px 2px!important}
+}
+@media(max-width:430px){
+ #s1 .row.top{-webkit-flex-direction:column!important;flex-direction:column!important}
+ #s1 #time{font-size:52px!important}
+}
+@media(min-width:769px){
+ #app{padding:66px 16px 16px 92px!important}
+ #s1 .row.mid{-webkit-align-items:stretch;align-items:stretch}
+}
+</style>
 </body>
 </html>
