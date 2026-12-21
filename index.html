@@ -2610,5 +2610,72 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  #app.pc-dash .bus-state{font-size:10px!important;line-height:1.2!important;padding:1px 0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 }
 </style>
+
+<style>
+/* Calendario pequeño en Hogar */
+@media(min-width:769px){
+ #app.pc-dash #hogar2{padding:9px 11px!important;overflow:hidden!important}
+ #app.pc-dash #hogar2 h2{font-size:17px!important;margin:0 0 6px!important}
+ #app.pc-dash #hogar2 .hogar-sub{display:none!important}
+ #app.pc-dash #hogar2 .hogar-grid{display:grid!important;grid-template-columns:162px minmax(0,1fr)!important;grid-template-rows:1fr 1fr!important;gap:6px!important;height:calc(100% - 30px)!important}
+ #app.pc-dash #hogar2 .hogar-col{min-width:0!important;padding:7px 9px!important;border-radius:13px!important;overflow:hidden!important}
+ #app.pc-dash #hogar2 .hogar-col:first-child{grid-column:auto!important}
+ #app.pc-dash #hogar2 #hogar-cal-col{grid-row:1/3}
+ #app.pc-dash #hogar2 .hogar-col:nth-child(4){display:none!important}
+ #app.pc-dash #hogar2 .hogar-col h3{font-size:12.5px!important;margin:0 0 4px!important;white-space:nowrap}
+ #app.pc-dash #hogar2 .hogar-col ul{font-size:11.5px!important;line-height:1.32!important;padding-left:14px!important}
+ #app.pc-dash #hogar2 .hogar-col li:nth-child(n+5){display:none!important}
+ #app.pc-dash #hogar2 .hogar-col button{display:none!important}
+ #app.pc-dash #waste-strip{display:none!important}
+}
+.mini-cal-head{display:flex;justify-content:space-between;align-items:baseline;font-weight:850;font-size:13px;color:#26343f;text-transform:capitalize;margin-bottom:3px}
+.mini-cal-head span{font-size:10px;font-weight:700;color:#66717a;text-transform:none}
+.mini-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}
+.mini-cal-grid .dow{font-size:9px;font-weight:800;color:#8a94a6;padding:1px 0}
+.mini-cal-grid .day{position:relative;font-size:11px;line-height:17px;height:17px;border-radius:6px;color:#34424e}
+.mini-cal-grid .day.today{background:#26343f;color:#fff;font-weight:850}
+.mini-cal-grid .day.past{opacity:.38}
+.mini-cal-dots{position:absolute;left:0;right:0;bottom:0;height:4px;line-height:0}
+.mini-cal-dots i{display:inline-block;width:4px;height:4px;border-radius:50%;margin:0 1px;vertical-align:top}
+.mini-cal-dots .t{background:#e8a33d}.mini-cal-dots .w{background:#2f7fd0}
+.mini-cal-legend{font-size:9.5px;color:#66717a;margin-top:3px;white-space:nowrap}
+.mini-cal-legend i{display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 2px 0 5px}
+</style>
+<script>
+(function(){
+ var MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+ var waste={"2026-11-17":1,"2026-12-01":1,"2026-12-15":1,"2026-12-29":1};
+ var taskDays={};
+ function pad(n){return (n<10?"0":"")+n;}
+ function render(){
+  var grid=document.querySelector("#hogar2 .hogar-grid");if(!grid)return;
+  var col=document.getElementById("hogar-cal-col");
+  if(!col){col=document.createElement("div");col.className="hogar-col";col.id="hogar-cal-col";grid.insertBefore(col,grid.firstChild);}
+  var now=new Date(),y=now.getFullYear(),m=now.getMonth(),today=now.getDate();
+  var first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+  var h='<div class="mini-cal-head">'+MESES[m]+' '+y+'<span>hoy '+today+'</span></div><div class="mini-cal-grid">';
+  var dow=["L","M","X","J","V","S","D"],i,d,key,dots;
+  for(i=0;i<7;i++)h+='<div class="dow">'+dow[i]+'</div>';
+  for(i=0;i<start;i++)h+='<div class="day"></div>';
+  for(d=1;d<=days;d++){
+   key=y+"-"+pad(m+1)+"-"+pad(d);dots="";
+   if(taskDays[key])dots+='<i class="t"></i>';
+   if(waste[key])dots+='<i class="w"></i>';
+   h+='<div class="day'+(d===today?" today":"")+(d<today?" past":"")+'" title="'+key+(taskDays[key]?" · tareas":"")+(waste[key]?" · papel y cartón":"")+'">'+d+(dots?'<span class="mini-cal-dots">'+dots+'</span>':"")+'</div>';
+  }
+  h+='</div><div class="mini-cal-legend"><i style="background:#e8a33d"></i>tareas<i style="background:#2f7fd0"></i>📦 cartón</div>';
+  col.innerHTML=h;
+ }
+ function load(){
+  render();
+  fetch("https://panel-casa.alinageorgia1993.workers.dev/api/tasks",{cache:"no-store",headers:{"Accept":"application/json"}})
+  .then(function(r){return r.json();}).then(function(data){
+   taskDays={};(data.tasks||[]).forEach(function(t){if(t.status!=="done"&&t.due_date)taskDays[t.due_date]=1;});render();
+  }).catch(function(){});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(load,0);});else setTimeout(load,0);
+ setInterval(load,300000);
+})();
+</script>
 </body>
 </html>
