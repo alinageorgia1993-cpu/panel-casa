@@ -463,6 +463,25 @@ const pwaIconResponse = (path) => {
 };
 
 
+
+function amsterdamDate(date=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);const o={};p.forEach(x=>o[x.type]=x.value);return `${o.year}-${o.month}-${o.day}`;}
+function weekStartOf(dateStr){const d=new Date(dateStr+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);}
+async function ensureXp(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS xp_events (task_id TEXT PRIMARY KEY, profile TEXT NOT NULL, points INTEGER NOT NULL, week_start TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS xp_archive (week_start TEXT PRIMARY KEY, alina INTEGER NOT NULL, pedro INTEGER NOT NULL, winner TEXT NOT NULL, loser TEXT NOT NULL, archived_at TEXT NOT NULL)").run();
+ const cur=weekStartOf(amsterdamDate());
+ const old=await env.DB.prepare("SELECT week_start,SUM(CASE WHEN profile='Alina' THEN points ELSE 0 END) alina,SUM(CASE WHEN profile='Pedro' THEN points ELSE 0 END) pedro FROM xp_events WHERE week_start<? GROUP BY week_start").bind(cur).all();
+ for(const r of (old.results||[])){const a=r.alina||0,p=r.pedro||0;await env.DB.prepare("INSERT OR IGNORE INTO xp_archive VALUES (?,?,?,?,?,?)").bind(r.week_start,a,p,a===p?'Empate':(a>p?'Alina':'Pedro'),a===p?'Empate':(a>p?'Pedro':'Alina'),new Date().toISOString()).run();}
+ return cur;
+}
+async function xpSummary(env){
+ const cur=await ensureXp(env);
+ const rows=await env.DB.prepare("SELECT profile,SUM(points) points FROM xp_events WHERE week_start=? GROUP BY profile").bind(cur).all();
+ const scores={Alina:0,Pedro:0};(rows.results||[]).forEach(r=>{if(scores[r.profile]!==undefined)scores[r.profile]=r.points||0;});
+ const arch=await env.DB.prepare("SELECT * FROM xp_archive ORDER BY week_start DESC LIMIT 4").all();
+ return {week_start:cur,scores,leader:scores.Alina===scores.Pedro?'Empate':(scores.Alina>scores.Pedro?'Alina':'Pedro'),loser:scores.Alina===scores.Pedro?'Empate':(scores.Alina>scores.Pedro?'Pedro':'Alina'),archive:arch.results||[]};
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -625,7 +644,9 @@ export default {
             try { subtasks = JSON.parse(t.subtasks || "[]"); } catch (_) {}
             return { ...t, subtasks };
           });
-          return jsonResponse({ tasks }, 200, origin);
+          await ensureXp(env);
+          for(const t of tasks){if(t.status==="done"&&t.completed_at){const prof=/pedro/i.test(t.title)?"Pedro":/alina/i.test(t.title)?"Alina":null;const ws=weekStartOf(amsterdamDate(new Date(t.completed_at)));if(prof)await env.DB.prepare("INSERT OR IGNORE INTO xp_events VALUES (?,?,?,?,?)").bind(t.id,prof,10,ws,t.completed_at).run();else{await env.DB.prepare("INSERT OR IGNORE INTO xp_events VALUES (?,?,?,?,?)").bind(t.id+":alina","Alina",5,ws,t.completed_at).run();await env.DB.prepare("INSERT OR IGNORE INTO xp_events VALUES (?,?,?,?,?)").bind(t.id+":pedro","Pedro",5,ws,t.completed_at).run();}}}
+          return jsonResponse({ tasks, xp: await xpSummary(env) }, 200, origin);
         }
         if (request.method === "POST" && !id) {
           const body = await parseJsonBody(request);
@@ -654,6 +675,9 @@ export default {
             if (!["open","done"].includes(body.status)) return jsonResponse({ error: "INVALID_STATUS" }, 400, origin);
             const completedAt = body.status === "done" ? now : null;
             await env.DB.prepare("UPDATE tasks SET status=?, completed_at=?, updated_at=? WHERE id=?").bind(body.status,completedAt,now,id).run();
+            await ensureXp(env);
+            if(body.status==="done"){const prof=["Alina","Pedro"].includes(body.completed_by)?body.completed_by:(/pedro/i.test(current.title)?"Pedro":"Alina");await env.DB.prepare("INSERT OR REPLACE INTO xp_events VALUES (?,?,?,?,?)").bind(id,prof,10,weekStartOf(amsterdamDate()),now).run();await env.DB.prepare("DELETE FROM xp_events WHERE task_id IN (?,?)").bind(id+":alina",id+":pedro").run();}
+            else await env.DB.prepare("DELETE FROM xp_events WHERE task_id IN (?,?,?)").bind(id,id+":alina",id+":pedro").run();
             if (body.status === "done" && current.status !== "done" && ["daily","every3","weekly","biweekly","monthly"].includes(current.recurrence)) {
               const today = now.slice(0,10);
               const base = current.due_date && current.due_date > today ? current.due_date : today;

@@ -2952,14 +2952,15 @@ function load(){
   document.getElementById("clean-pct").textContent=pct+"%";
   document.getElementById("clean-sub").textContent=done.length+" de "+wk.length+" tareas de la semana hechas";
   document.getElementById("clean-fg").setAttribute("stroke-dasharray",(214*pct/100)+" 214");
-  var xp={Alina:0,Pedro:0,Juntos:0};done.forEach(function(t){xp[owner(t)]+=10});
-  var total=xp.Alina+xp.Pedro+xp.Juntos,goal=120;
+  var xp=(data.xp&&data.xp.scores)?{Alina:data.xp.scores.Alina||0,Pedro:data.xp.scores.Pedro||0,Juntos:0}:{Alina:0,Pedro:0,Juntos:0};
+  var total=xp.Alina+xp.Pedro,goal=120;
   var days={};done.forEach(function(t){days[t.due_date]=1});
   var streak=0,d=new Date();d.setHours(12,0,0,0);
   if(!days[key(d)])d.setDate(d.getDate()-1);
   while(days[key(d)]){streak++;d.setDate(d.getDate()-1)}
   function row(name,val,cls){return '<div class="xp-row"><span>'+name+'</span><strong>'+val+' XP</strong></div><div class="xp-bar"><div class="xp-fill '+cls+'" style="width:'+Math.min(100,val/goal*100)+'%"></div></div>'}
-  document.getElementById("xp-box").innerHTML=row("Alina",xp.Alina,"xp-alina")+row("Pedro",xp.Pedro,"xp-pedro")+row("Juntos",xp.Juntos,"xp-juntos")+'<div class="ho-small" style="margin-top:7px">🔥 Racha: <strong>'+streak+' días</strong> · Objetivo semanal: <strong>'+total+' / '+goal+' XP</strong></div>';
+  var arch=(data.xp&&data.xp.archive&&data.xp.archive[0])?('<div class="ho-small">🏁 Semana pasada: <strong>'+data.xp.archive[0].winner+'</strong> ganó '+data.xp.archive[0].alina+'–'+data.xp.archive[0].pedro+(data.xp.archive[0].loser!=="Empate"?(' · pierde '+data.xp.archive[0].loser+' 🎭'):'')+'</div>'):'';
+  document.getElementById("xp-box").innerHTML=row("Alina",xp.Alina,"xp-alina")+row("Pedro",xp.Pedro,"xp-pedro")+'<div class="ho-small" style="margin-top:7px">🏆 Va ganando: <strong>'+(data.xp?data.xp.leader:'—')+'</strong> · 🔥 Racha: <strong>'+streak+' días</strong> · Objetivo: <strong>'+total+' / '+goal+' XP</strong></div>'+arch+'<div id="profile-box"></div>';if(window.renderProfileBox)renderProfileBox();
  })
  .catch(function(){
   document.getElementById("clean-pct").textContent="—";
@@ -2971,5 +2972,32 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 setInterval(load,300000);
 })();
 </script>
-<style>html body #s3 .tasks-switch button.active{background:var(--sage)!important;color:#fff!important}#tabs button{font-size:11px!important;padding:2px!important}.meal-day .dish{min-height:78px!important}</style></body>
+<style>html body #s3 .tasks-switch button.active{background:var(--sage)!important;color:#fff!important}#tabs button{font-size:11px!important;padding:2px!important}.meal-day .dish{min-height:78px!important}</style>
+<style>#profile-box{margin-top:9px;border-top:1px solid #e7e2d8;padding-top:8px}.prof-btn{border:1px solid #cfd8cc;background:#fff;border-radius:999px;padding:6px 12px;font-weight:750;margin-right:6px}.prof-btn.on{background:#5f7263;color:#fff}.share-box{display:none;margin-top:8px;text-align:center}.share-box img{width:150px;height:150px;border-radius:12px;background:#fff;padding:6px}</style>
+<script>
+(function(){
+ var q=new URLSearchParams(location.search).get("profile");
+ if(q==="Alina"||q==="Pedro")localStorage.setItem("panel-profile",q);
+ window.panelProfile=function(){return localStorage.getItem("panel-profile")==="Pedro"?"Pedro":"Alina"};
+ var origFetch=window.fetch;
+ window.fetch=function(url,opts){
+  try{
+   if(opts&&opts.method==="PATCH"&&String(url).indexOf("/api/tasks/")>-1&&opts.body){
+    var b=JSON.parse(opts.body);
+    if(b.status==="done"){b.completed_by=panelProfile();opts=Object.assign({},opts,{body:JSON.stringify(b)});}
+   }
+  }catch(e){}
+  return origFetch(url,opts);
+ };
+ window.renderProfileBox=function(){
+  var el=document.getElementById("profile-box");if(!el)return;var cur=panelProfile();
+  var link=location.origin+location.pathname+"?profile=Pedro";
+  el.innerHTML='<div class="ho-small">Este dispositivo es:</div><button class="prof-btn'+(cur==="Alina"?' on':'')+'" data-prof="Alina">Alina</button><button class="prof-btn'+(cur==="Pedro"?' on':'')+'" data-prof="Pedro">Pedro</button><button class="prof-btn" id="share-pedro">Compartir con Pedro</button><div class="share-box" id="share-box"><img alt="QR Panel Casa Pedro" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(link)+'"><div class="ho-small">'+link+'<br>Pedro escanea, elige Pedro y añade a pantalla de inicio.</div></div>';
+  el.querySelectorAll("[data-prof]").forEach(function(b){b.onclick=function(){localStorage.setItem("panel-profile",b.getAttribute("data-prof"));renderProfileBox();};});
+  document.getElementById("share-pedro").onclick=function(){var s=document.getElementById("share-box");s.style.display=s.style.display==="block"?"none":"block";if(navigator.share)navigator.share({title:"Panel Casa",text:"Tu perfil de Pedro en Panel Casa",url:link}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(link);};
+ };
+ setInterval(function(){if(document.getElementById("profile-box")&&!document.getElementById("share-pedro"))renderProfileBox();},1000);
+})();
+</script>
+</body>
 </html>
