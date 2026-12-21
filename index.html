@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <title>Panel Casa · Atardecer V3</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e9e3da">
+<meta name="theme-color" content="#f3efe6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2677,5 +2677,299 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  setInterval(load,300000);
 })();
 </script>
-</body>
+<style>
+/* REDESIGN 2026-12-21 · sage/beige + liquid glass + pastel columns */
+:root{--sage:#5f7263;--sage2:#8fa58f;--beige:#f3efe6;--ink:#26332b;--mut:#718076}
+html body{background:radial-gradient(circle at 15% 0,#e8eee4 0,#f3efe6 48%,#e7dfd2 100%)!important;color:var(--ink)!important}
+#app{background:transparent!important}
+.card,#dom-compact,#hogar2,#s2 .shop,#s3 .tasks-shell,#s5 .offers-shell{background:rgba(255,255,255,.88)!important;border:1px solid rgba(255,255,255,.95)!important;border-radius:24px!important;box-shadow:0 12px 30px rgba(95,114,99,.14),inset 0 1px 0 #fff!important;color:var(--ink)!important}
+h2,h3{color:var(--ink)!important;letter-spacing:-.01em}
+#tabs{background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 28px rgba(95,114,99,.20)!important;backdrop-filter:blur(14px)}
+#tabs button{color:#718076!important;border-radius:999px!important}
+#tabs button.on{background:var(--sage)!important;color:#fff!important;box-shadow:0 6px 16px rgba(95,114,99,.35)}
+#pc-wifi-btn{background:#e3ecdf!important;color:var(--sage)!important;border:1px solid #fff!important;box-shadow:0 6px 16px rgba(95,114,99,.18)!important}
+/* Weather liquid glass */
+#s1 .side{background:linear-gradient(145deg,rgba(126,184,232,.92),rgba(74,144,205,.88) 58%,rgba(111,178,226,.92))!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 14px 30px rgba(74,144,205,.28),inset 0 2px 3px rgba(255,255,255,.75),inset 0 -14px 24px rgba(255,255,255,.18)!important;color:#fff!important;overflow:hidden;position:relative}
+#s1 .side:after{content:"";position:absolute;right:-24px;top:-34px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.22)}
+#wicon{font-size:46px!important;line-height:1!important;filter:drop-shadow(0 5px 8px rgba(0,60,110,.25))}
+#s1 #temp{font-size:46px!important;font-weight:300!important;color:#fff!important}
+#s1 #rtxt{color:rgba(255,255,255,.94)!important;font-weight:650}
+#wgraph{position:relative;z-index:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:4px 7px 2px}
+#wgraph .wg-hours{color:rgba(255,255,255,.92)!important}
+#wgraph polyline{stroke:#fff!important}
+/* Buses pastel zones */
+.bus-zone-home{background:#e7efe2!important;border-color:#d3e0cb!important}
+.bus-zone-office{background:#e8e4f2!important;border-color:#d8d0ea!important}
+#s1 .bus-stops>div{background:rgba(255,255,255,.92)!important;border-color:rgba(255,255,255,.95)!important;box-shadow:0 5px 14px rgba(95,114,99,.10)}
+.hermes-line,.dep-line{background:var(--sage)!important;color:#fff!important}
+/* Domotica + Hogar */
+#dom-compact .dc-row{background:#f7f5ef!important;box-shadow:inset 0 0 0 1px rgba(95,114,99,.10)!important}
+.ios-switch.on{background:var(--sage2)!important}
+#hogar2{background:linear-gradient(145deg,#eef2e8,#f7f1e7)!important}
+#hogar2 .hogar-col{background:rgba(255,255,255,.88)!important}
+.mini-cal-grid .day.today{background:var(--sage)!important}
+#today-ring{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;color:var(--mut)}
+#today-ring svg{width:34px;height:34px;transform:rotate(-90deg)}
+#today-ring circle{fill:none;stroke-width:3.5}
+#today-ring .bgc{stroke:#e2e7dd}#today-ring .fgc{stroke:var(--sage);stroke-linecap:round}
+/* Cocina / meal planner */
+#meal-planner{margin:0 0 14px;background:linear-gradient(145deg,#fbfaf6,#eef2e8);border:1px solid #fff;border-radius:22px;padding:14px;box-shadow:0 8px 22px rgba(95,114,99,.12)}
+.meal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.meal-head h2{margin:0;font-size:23px}.meal-head p{margin:3px 0 0;color:var(--mut);font-size:12px}
+.meal-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.meal-actions select,.meal-actions button{border:0;border-radius:999px;padding:9px 12px;font:inherit;font-size:12px;font-weight:750}
+.meal-actions select{background:#fff;color:var(--ink)}
+.meal-actions button{background:var(--sage);color:#fff;cursor:pointer}
+.meal-actions button.secondary{background:#e7ded2;color:var(--ink)}
+.meal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:12px}
+.meal-day{border-radius:17px;padding:10px;min-width:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+.meal-day:nth-child(1){background:#e7efe2}.meal-day:nth-child(2){background:#f7ead9}.meal-day:nth-child(3){background:#e8e4f2}.meal-day:nth-child(4){background:#f9e3e3}.meal-day:nth-child(5){background:#e2eef7}.meal-day:nth-child(6){background:#f3ecd7}.meal-day:nth-child(7){background:#e9f0e4}
+.meal-day.today{outline:2px solid var(--sage)}
+.meal-day label{display:block;font-size:10px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#66736a}
+.meal-day input,.meal-day select,.meal-day textarea{width:100%;border:0;background:rgba(255,255,255,.78);border-radius:10px;padding:7px;margin-top:6px;font:inherit;font-size:12px;color:var(--ink);resize:none}
+.meal-day .dish{font-weight:800;font-size:13px;min-height:52px}
+.meal-day .mins{width:58px;display:inline-block}.meal-day .who{width:calc(100% - 64px);display:inline-block}
+.recipe-ideas{margin-top:12px}.recipe-ideas h3{margin:0 0 8px;font-size:15px}
+.recipe-row{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+.recipe-card{flex:0 0 148px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 16px rgba(95,114,99,.13)}
+.recipe-thumb{height:76px;background:linear-gradient(145deg,#cbdcc4,#f2dfc2);display:flex;align-items:center;justify-content:center;font-size:34px;position:relative;overflow:hidden}
+.recipe-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.recipe-body{padding:8px}.recipe-title{font-size:12px;font-weight:850;line-height:1.2;min-height:29px}
+.recipe-author{font-size:10px;color:var(--mut);margin:3px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recipe-btns{display:flex;gap:5px}.recipe-btns button,.recipe-btns a{flex:1;text-align:center;border:0;border-radius:999px;padding:6px 4px;font-size:10px;font-weight:800;text-decoration:none;cursor:pointer}
+.recipe-btns button{background:var(--sage);color:#fff}.recipe-btns a{background:#eef2e8;color:var(--sage)}
+.pinterest-note{font-size:11px;color:var(--mut);margin-top:2px}
+#s2 .it div{background:#fbfaf6!important;border:1px solid rgba(95,114,99,.10);box-shadow:0 4px 12px rgba(95,114,99,.08)}
+#s2 .it.sel div{background:#dfeadd!important;color:var(--ink)!important;outline:2px solid var(--sage2)}
+#shop-side{background:linear-gradient(180deg,#eef2e8,#f7ead9)!important;color:var(--ink)!important}
+#shop-side h3{color:var(--ink)!important}#shop-side h4{color:var(--sage)!important}
+#shop-side button{background:rgba(255,255,255,.88)!important;color:var(--ink)!important}
+/* Tasks weekly matrix */
+#task-week{margin:0 0 14px;background:#fbfaf6;border:1px solid #fff;border-radius:20px;padding:12px;box-shadow:0 8px 22px rgba(95,114,99,.10)}
+#task-week h3{margin:0 0 3px;font-size:17px}#task-week .tw-sub{font-size:11px;color:var(--mut);margin-bottom:9px}
+.tw-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.tw-day{border-radius:15px;padding:8px;min-height:118px;min-width:0}
+.tw-day:nth-child(1){background:#e7efe2}.tw-day:nth-child(2){background:#f7ead9}.tw-day:nth-child(3){background:#e8e4f2}.tw-day:nth-child(4){background:#f9e3e3}.tw-day:nth-child(5){background:#e2eef7}.tw-day:nth-child(6){background:#f3ecd7}.tw-day:nth-child(7){background:#e9f0e4}
+.tw-day.today{outline:2px solid var(--sage)}
+.tw-day h4{margin:0 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.tw-task{display:flex;gap:5px;align-items:flex-start;background:rgba(255,255,255,.82);border-radius:10px;padding:6px;margin-bottom:5px;font-size:10.5px;line-height:1.25}
+.tw-task input{margin-top:1px}.tw-owner{display:inline-block;border-radius:999px;padding:1px 5px;font-size:8.5px;font-weight:850;margin-top:3px}
+.tw-owner.alina{background:#f3dfae}.tw-owner.pedro{background:#c9ddf2}.tw-owner.juntos{background:#cfe3c8}.tw-owner.alt{background:#e4ddf2}
+.tw-empty{font-size:10px;color:var(--mut)}
+.task-row{background:#fbfaf6!important;border-color:rgba(95,114,99,.12)!important}
+/* Offers pastel */
+.offer-card:nth-child(4n+1){background:#eef4e9!important}.offer-card:nth-child(4n+2){background:#fbf0df!important}.offer-card:nth-child(4n+3){background:#eeeaf7!important}.offer-card:nth-child(4n){background:#e8f1f8!important}
+.offer-badge{background:var(--sage)!important}
+@media(max-width:768px){
+ #s1 .clockbox{min-height:92px!important}#s1 #time{font-size:44px!important;line-height:46px!important}#s1 #date{font-size:13px!important;white-space:normal!important}
+ #s1 .side{min-height:92px!important}#wicon{font-size:34px!important}#s1 #temp{font-size:34px!important}
+ #s1 .bus{padding:10px!important}.bus-zone{padding:6px!important}.bus-stops{gap:5px!important}
+ #s1 .bus-group .departure:nth-of-type(n+3),#s1 .hermes-next,#s1 .hermes-next-label{display:none!important}
+ #dom-compact .dc-row{min-height:27px!important;height:27px!important}
+ .meal-week{grid-template-columns:repeat(2,minmax(0,1fr))}.meal-day:last-child{grid-column:1/3}
+ .tw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tw-day{min-height:92px}.tw-day:last-child{grid-column:1/3}
+}
+</style>
+<script>
+(function(){
+"use strict";
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function pad(n){return (n<10?"0":"")+n;}
+function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+var RECIPES=[
+ {t:"Smash burgers",a:"cookingwithshereen",u:"https://www.instagram.com/reel/C7675u0OUN5/",e:"🍔",ing:"carne picada, pan, queso, tomates"},
+ {t:"Ceviche de bacalao y maracuyá",a:"tanerxaydin",u:"https://www.instagram.com/reel/C63qneMtxc5/",e:"🐟",ing:"pescado blanco, aguacate, cebolla, limones"},
+ {t:"Melocotón a la parrilla con burrata",a:"natsnourishments",u:"https://www.instagram.com/reel/C7bhsM9KgbI/",e:"🍑",ing:"melocotones, burrata, hojas verdes"},
+ {t:"Pasta de cebolla caramelizada",a:"plantyou",u:"https://www.instagram.com/reel/C7o3QaupdyZ/",e:"🍝",ing:"pasta, cebolla, ajo, queso"},
+ {t:"Pastel filo de feta y yogur",a:"mumsfoodies",u:"https://www.instagram.com/reel/C7mb28AI7Ky/",e:"🥧",ing:"masa filo, feta, yogur griego, huevos, leche"},
+ {t:"Birria saludable",a:"vidasaludableensabores",u:"https://www.instagram.com/reel/C6Pl1bDAR7J/",e:"🌮",ing:"carne, tomates, cebolla, ajo, wraps"},
+ {t:"Tacos sushi de atún picante",a:"moribyan",u:"https://www.instagram.com/reel/C6fPpjmN6Sk/",e:"🍣",ing:"atún, arroz, aguacate, nori"},
+ {t:"Patatas al limón con pulpo",a:"pausayplato",u:"https://www.instagram.com/reel/C6_2dClI0NO/",e:"🐙",ing:"patatas, pulpo, limones, ajo"},
+ {t:"Tacos de steak y mango",a:"mush.kitchen",u:"https://www.instagram.com/reel/C3NBAmlqUkg/",e:"🥩",ing:"carne, wraps, aguacate, mango, limones"},
+ {t:"Ensalada de sandía y hierbas",a:"sherryhour",u:"https://www.instagram.com/reel/C7nJesuPDlF/",e:"🍉",ing:"sandía, queso feta, limones, hierbas"},
+ {t:"Claro de verano",a:"la.vida.colorpastel",u:"https://www.instagram.com/reel/C57NuQkNcPr/",e:"🍊",ing:"zumo de naranja, vino blanco espumoso, manzana, sandía"},
+ {t:"Favorita de 2 ingredientes",a:"rossellamaraio",u:"https://www.instagram.com/reel/C5S1svbgflN/",e:"✨",ing:""}
+];
+var DAYS=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+var DEFAULTS=[
+ {dish:"Pasta de cebolla caramelizada",who:"Alina",mins:25,ing:"pasta, cebolla, ajo, queso"},
+ {dish:"Tacos de pollo en wraps",who:"Pedro",mins:25,ing:"pollo, wraps, aguacate, tomates, queso"},
+ {dish:"Ceviche de bacalao y maracuyá",who:"Juntos",mins:30,ing:"pescado blanco, aguacate, cebolla, limones"},
+ {dish:"Smash burgers",who:"Pedro",mins:30,ing:"carne picada, pan, queso, tomates"},
+ {dish:"Birria saludable",who:"Juntos",mins:45,ing:"carne, tomates, cebolla, ajo, wraps"},
+ {dish:"Patatas al limón con pulpo",who:"Alina",mins:40,ing:"patatas, pulpo, limones, ajo"},
+ {dish:"Pastel filo de feta y yogur",who:"Juntos",mins:35,ing:"masa filo, feta, yogur griego, huevos, leche"}
+];
+var meals=DEFAULTS;
+try{var saved=JSON.parse(localStorage.getItem("panel-meals-v1")||"null");if(saved&&saved.length===7)meals=saved;}catch(e){}
+function saveMeals(){try{localStorage.setItem("panel-meals-v1",JSON.stringify(meals));}catch(e){}}
+function monday(){var d=new Date();d.setHours(12,0,0,0);var diff=(d.getDay()+6)%7;d.setDate(d.getDate()-diff);return d;}
+function buildMeals(){
+ var shop=document.querySelector("#s2 .shop");if(!shop||document.getElementById("meal-planner"))return;
+ var box=document.createElement("section");box.id="meal-planner";
+ var mon=monday(),todayIx=(new Date().getDay()+6)%7;
+ var h='<div class="meal-head"><div><h2>🍽️ Cenas de la semana · Alina + Pedro</h2><p>Edita plato, quién cocina, minutos e ingredientes. Se guarda en este panel.</p></div><div class="meal-actions"><label style="font-size:11px;font-weight:800">Idea para <select id="meal-target">';
+ DAYS.forEach(function(d,i){h+='<option value="'+i+'"'+(i===todayIx?' selected':'')+'>'+d+'</option>';});
+ h+='</select></label><button type="button" id="meal-shop">Añadir ingredientes a compra</button><button type="button" class="secondary" id="meal-reset">Restablecer</button></div></div><div class="meal-week">';
+ meals.forEach(function(m,i){var d=new Date(mon);d.setDate(mon.getDate()+i);
+  h+='<div class="meal-day'+(i===todayIx?' today':'')+'"><label>'+DAYS[i]+' '+d.getDate()+'</label><textarea class="dish" data-meal="'+i+'" data-field="dish" rows="2">'+esc(m.dish)+'</textarea><select class="who" data-meal="'+i+'" data-field="who">'+["Alina","Pedro","Juntos"].map(function(w){return '<option'+(m.who===w?' selected':'')+'>'+w+'</option>';}).join("")+'</select><input class="mins" type="number" min="5" max="240" data-meal="'+i+'" data-field="mins" value="'+esc(m.mins)+'"><textarea data-meal="'+i+'" data-field="ing" rows="2" placeholder="Ingredientes, separados por comas">'+esc(m.ing)+'</textarea></div>';});
+ h+='</div><div class="recipe-ideas"><h3>💡 Ideas de tus guardados · Recetas para hacer</h3><div class="recipe-row">';
+ RECIPES.forEach(function(r,i){var code=r.u.split("/reel/")[1].replace(/\//g,"");
+  h+='<article class="recipe-card"><div class="recipe-thumb"><span>'+r.e+'</span><img alt="" loading="lazy" src="https://www.instagram.com/reel/'+code+'/media/?size=m" onerror="this.remove()"></div><div class="recipe-body"><div class="recipe-title">'+esc(r.t)+'</div><div class="recipe-author">@'+esc(r.a)+'</div><div class="recipe-btns"><button type="button" data-recipe="'+i+'">Usar</button><a href="'+r.u+'" target="_blank" rel="noopener">Instagram</a></div></div></article>';});
+ h+='</div><div class="pinterest-note">Pinterest: sin conector por ahora; se puede añadir más adelante si quieres conectar tu cuenta.</div></div>';
+ box.innerHTML=h;shop.parentNode.insertBefore(box,shop);
+ box.addEventListener("input",function(e){var i=e.target.getAttribute("data-meal"),f=e.target.getAttribute("data-field");if(i===null||!f)return;meals[+i][f]=f==="mins"?Number(e.target.value)||0:e.target.value;saveMeals();});
+ box.addEventListener("click",function(e){
+  var ri=e.target.getAttribute&&e.target.getAttribute("data-recipe");
+  if(ri!==null&&ri!==undefined){var target=+document.getElementById("meal-target").value,r=RECIPES[+ri];meals[target].dish=r.t;meals[target].ing=r.ing;saveMeals();box.remove();buildMeals();return;}
+  if(e.target.id==="meal-reset"&&confirm("¿Restablecer el menú semanal?")){meals=JSON.parse(JSON.stringify(DEFAULTS));saveMeals();box.remove();buildMeals();return;}
+  if(e.target.id==="meal-shop")addIngredients();
+ });
+}
+function addIngredients(){
+ var all={};meals.forEach(function(m){String(m.ing||"").split(",").forEach(function(x){x=x.trim();if(x)all[x.toLowerCase()]=x;});});
+ var added=0;
+ Object.keys(all).forEach(function(k){
+  var items=document.querySelectorAll("#items .it"),found=null;
+  for(var i=0;i<items.length;i++){if(items[i].textContent.toLowerCase().indexOf(k)>-1){found=items[i];break;}}
+  if(found){if(found.className.indexOf("sel")<0){found.click();added++;}}
+  else{var input=document.getElementById("shop-new"),form=document.getElementById("shop-add");if(input&&form){input.value=all[k];form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));added++;}}
+ });
+ alert(added?("Añadidos "+added+" ingredientes a tu lista de la compra."):"Esos ingredientes ya estaban en la lista.");
+}
+function owner(t){
+ var s=(t.title||"").toLowerCase();
+ if(/juntos|alina \+ pedro|ambos/.test(s))return ["Juntos","juntos"];
+ if(/pedro/.test(s))return ["Pedro","pedro"];
+ if(/alina/.test(s))return ["Alina","alina"];
+ if(/alternando|turno/.test(s))return ["Turno","alt"];
+ return ["Casa","alt"];
+}
+function cleanTitle(t){return String(t.title||"").replace(/\s*[·-]\s*(Alina|Pedro|Juntos|alternando).*$/i,"");}
+function buildTaskWeek(){
+ var shell=document.querySelector("#s3 .tasks-shell");if(!shell||document.getElementById("task-week"))return;
+ var box=document.createElement("section");box.id="task-week";
+ box.innerHTML='<h3>🗓️ Semana en casa</h3><div class="tw-sub">Checks por día · Alina, Pedro y Juntos. Marca aquí y se completa la tarea.</div><div class="tw-grid" id="tw-grid"><div class="tw-empty">Cargando semana…</div></div>';
+ var form=document.getElementById("task-form");shell.insertBefore(box,form||shell.firstChild);
+ loadTaskWeek();
+}
+function loadTaskWeek(){
+ var grid=document.getElementById("tw-grid");if(!grid)return;
+ fetch("https://panel-casa.alinageorgia1993.workers.dev/api/tasks",{cache:"no-store",headers:{Accept:"application/json"}})
+ .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+ .then(function(data){renderTaskWeek(data.tasks||[]);renderTodayRing(data.tasks||[]);})
+ .catch(function(){renderTaskWeek([]);var n=document.createElement("div");n.className="tw-empty";n.textContent="Fuera del Wi-Fi de casa no se cargan; en casa aparecerán aquí.";grid.appendChild(n);});
+}
+function renderTaskWeek(tasks){
+ var grid=document.getElementById("tw-grid");if(!grid)return;
+ var mon=monday(),today=key(new Date()),h="";
+ for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);var dk=key(d);
+  var day=tasks.filter(function(t){return t.due_date===dk&&t.status!=="done";});
+  h+='<div class="tw-day'+(dk===today?' today':'')+'"><h4>'+DAYS[i]+' '+d.getDate()+'</h4>';
+  if(!day.length)h+='<div class="tw-empty">Sin tareas</div>';
+  day.forEach(function(t){var o=owner(t);h+='<label class="tw-task"><input type="checkbox" data-tw-done="'+esc(t.id)+'"><span>'+esc(cleanTitle(t))+'<br><span class="tw-owner '+o[1]+'">'+o[0]+'</span></span></label>';});
+  h+='</div>';}
+ grid.innerHTML=h;
+ grid.onchange=function(e){var id=e.target.getAttribute("data-tw-done");if(!id||!e.target.checked)return;
+  fetch("https://panel-casa.alinageorgia1993.workers.dev/api/tasks/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({status:"done"})})
+  .then(function(){loadTaskWeek();var b=document.querySelector('#tabs button[data-s="s3"]');if(b)b.click();}).catch(function(){e.target.checked=false;alert("No se pudo completar desde aquí.");});};
+}
+function renderTodayRing(tasks){
+ var clock=document.querySelector("#s1 .clockbox");if(!clock)return;
+ var today=key(new Date()),day=tasks.filter(function(t){return t.due_date===today;});
+ var done=day.filter(function(t){return t.status==="done";}).length,total=day.length;
+ var pct=total?done/total:1,circ=2*Math.PI*15;
+ var el=document.getElementById("today-ring");if(!el){el=document.createElement("div");el.id="today-ring";clock.appendChild(el);}
+ el.innerHTML='<svg viewBox="0 0 36 36"><circle class="bgc" cx="18" cy="18" r="15"></circle><circle class="fgc" cx="18" cy="18" r="15" stroke-dasharray="'+(circ*pct)+' '+circ+'"></circle></svg><span><strong>Hoy</strong><br>'+(total?(done+" de "+total+" tareas hechas"):"Sin tareas para hoy")+'</span>';
+}
+function init(){buildMeals();buildTaskWeek();loadTaskWeek();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(init,50);});else setTimeout(init,50);
+setInterval(loadTaskWeek,300000);
+})();
+</script>
+<style>
+html body #tabs button.on{background:linear-gradient(180deg,#728776,#5f7263)!important;border-color:rgba(255,255,255,.9)!important;box-shadow:0 8px 18px rgba(95,114,99,.35)!important}
+html body #app.pc-dash #s1 .side,html body #s1 .side{background:linear-gradient(145deg,rgba(126,184,232,.96),rgba(74,144,205,.92) 58%,rgba(111,178,226,.96))!important;color:#fff!important;border-color:rgba(255,255,255,.8)!important}
+html body #s1 .side #rtxt,html body #s1 .side #temp{color:#fff!important}
+#s2 .row{flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important}
+#meal-planner{flex:0 0 auto;width:100%}
+#s2 .shop{flex:0 0 auto!important;width:100%!important;overflow:visible!important}
+@media(max-width:768px){
+ #app.pc-dash #s1 .row.top{height:76px!important;flex:0 0 76px!important}
+ #app.pc-dash #s1 .clockbox{flex:1.25!important}
+ #s1 #date{padding-right:0!important;font-size:11px!important;white-space:nowrap!important}
+ #pc-wifi-btn{top:6px!important;right:6px!important;font-size:9px!important;padding:0 7px!important}
+ #app.pc-dash .dep-row:nth-of-type(n+3){display:none!important}
+ #app.pc-dash .bus-zone{padding:5px 7px!important}
+ #app.pc-dash #s1 .bus-stops>div{padding:5px 7px!important}
+ #dom-compact .dc-grid{gap:4px 6px!important}
+}
+</style>
+<style>#tabs button{white-space:nowrap!important;font-size:13px!important}#wicon{font-size:34px!important}#s1 #temp{font-size:34px!important}#s1 #rtxt{white-space:normal!important;line-height:1.15!important}@media(max-width:768px){#wicon{font-size:26px!important}#s1 #temp{font-size:26px!important}#s1 #rtxt{font-size:10px!important}}</style><style>
+html body .tasks-switch button.active{background:var(--sage)!important;color:#fff!important}
+.meal-day .dish{min-height:66px!important;overflow:hidden!important}
+.meal-day textarea{overflow:hidden!important}
+.meal-day .who,.meal-day .mins{width:100%!important;display:block!important}
+#home-overview{margin:0 0 12px;background:linear-gradient(145deg,#fbfaf6,#eef2e8);border:1px solid #fff;border-radius:20px;padding:12px;box-shadow:0 8px 22px rgba(95,114,99,.10)}
+.ho-grid{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px;align-items:stretch}
+.ho-card{background:rgba(255,255,255,.88);border-radius:16px;padding:10px;min-width:0}
+.ho-card h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#66736a}
+.clean-ring{display:flex;align-items:center;gap:9px}.clean-ring svg{width:72px;height:72px;transform:rotate(-90deg)}
+.clean-ring circle{fill:none;stroke-width:7}.clean-ring .bgc{stroke:#e2e7dd}.clean-ring .fgc{stroke:var(--sage);stroke-linecap:round}
+.clean-pct{font-size:26px;font-weight:850}.ho-small{font-size:11px;color:var(--mut);line-height:1.35}
+.xp-row{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:6px 0}
+.xp-bar{height:9px;background:#e7e2d8;border-radius:999px;overflow:hidden}.xp-fill{height:100%;border-radius:999px}
+.xp-alina{background:#d9b45c}.xp-pedro{background:#7aa7cf}.xp-juntos{background:#8fa58f}
+.ho-list{font-size:12px;line-height:1.55}
+@media(max-width:768px){.ho-grid{grid-template-columns:1fr}.clean-ring svg{width:60px;height:60px}}
+</style>
+<script>
+(function(){
+function pad(n){return (n<10?"0":"")+n}function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function monday(){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function owner(t){var s=(t.title||"").toLowerCase();if(/juntos|alina \+ pedro|ambos/.test(s))return"Juntos";if(/pedro/.test(s))return"Pedro";if(/alina/.test(s))return"Alina";return"Juntos"}
+function build(){
+ var shell=document.querySelector("#s3 .tasks-shell");if(!shell||document.getElementById("home-overview"))return;
+ var box=document.createElement("section");box.id="home-overview";
+ box.innerHTML='<div class="ho-grid"><div class="ho-card"><h4>🏡 Casa esta semana</h4><div class="clean-ring"><svg viewBox="0 0 84 84"><circle class="bgc" cx="42" cy="42" r="34"></circle><circle class="fgc" id="clean-fg" cx="42" cy="42" r="34" stroke-dasharray="0 214"></circle></svg><div><div class="clean-pct" id="clean-pct">—</div><div class="ho-small" id="clean-sub">Cargando tareas reales…</div></div></div></div><div class="ho-card"><h4>⭐ XP Alina + Pedro</h4><div id="xp-box" class="ho-small">Cargando puntos…</div></div><div class="ho-card"><h4>🧺 Inventario y casa</h4><div class="ho-list" id="ho-inventory">Cargando datos del panel…</div></div></div>';
+ var week=document.getElementById("task-week");shell.insertBefore(box,week||shell.firstChild);
+ load();
+}
+function inventory(){
+ var sel={};try{sel=JSON.parse(localStorage.getItem("lista-v2")||"{}")}catch(e){}
+ var n=Object.keys(sel).length;
+ var el=document.getElementById("ho-inventory");if(!el)return;
+ el.innerHTML='🛒 Compra marcada: <strong>'+n+'</strong> cosas<br>📦 Papel y cartón: <strong>martes 29 dic</strong>, antes de 07:30<br>🐱 Archi: comedero, fuente y arenero en Tasks<br><span class="ho-small">Sin facturas inventadas: aquí solo datos reales del panel.</span>';
+}
+function load(){
+ inventory();
+ fetch("https://panel-casa.alinageorgia1993.workers.dev/api/tasks",{cache:"no-store",headers:{Accept:"application/json"}})
+ .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+ .then(function(data){
+  var tasks=data.tasks||[],mon=monday(),sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  var wk=tasks.filter(function(t){return t.due_date&&t.due_date>=key(mon)&&t.due_date<=key(sun)});
+  var done=wk.filter(function(t){return t.status==="done"}),pct=wk.length?Math.round(done.length/wk.length*100):0;
+  document.getElementById("clean-pct").textContent=pct+"%";
+  document.getElementById("clean-sub").textContent=done.length+" de "+wk.length+" tareas de la semana hechas";
+  document.getElementById("clean-fg").setAttribute("stroke-dasharray",(214*pct/100)+" 214");
+  var xp={Alina:0,Pedro:0,Juntos:0};done.forEach(function(t){xp[owner(t)]+=10});
+  var total=xp.Alina+xp.Pedro+xp.Juntos,goal=120;
+  var days={};done.forEach(function(t){days[t.due_date]=1});
+  var streak=0,d=new Date();d.setHours(12,0,0,0);
+  if(!days[key(d)])d.setDate(d.getDate()-1);
+  while(days[key(d)]){streak++;d.setDate(d.getDate()-1)}
+  function row(name,val,cls){return '<div class="xp-row"><span>'+name+'</span><strong>'+val+' XP</strong></div><div class="xp-bar"><div class="xp-fill '+cls+'" style="width:'+Math.min(100,val/goal*100)+'%"></div></div>'}
+  document.getElementById("xp-box").innerHTML=row("Alina",xp.Alina,"xp-alina")+row("Pedro",xp.Pedro,"xp-pedro")+row("Juntos",xp.Juntos,"xp-juntos")+'<div class="ho-small" style="margin-top:7px">🔥 Racha: <strong>'+streak+' días</strong> · Objetivo semanal: <strong>'+total+' / '+goal+' XP</strong></div>';
+ })
+ .catch(function(){
+  document.getElementById("clean-pct").textContent="—";
+  document.getElementById("clean-sub").textContent="En casa se cargan las tareas reales.";
+  document.getElementById("xp-box").textContent="XP y racha aparecerán con las tareas de casa.";
+ });
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(build,80)});else setTimeout(build,80);
+setInterval(load,300000);
+})();
+</script>
+<style>html body #s3 .tasks-switch button.active{background:var(--sage)!important;color:#fff!important}#tabs button{font-size:11px!important;padding:2px!important}.meal-day .dish{min-height:78px!important}</style></body>
 </html>
