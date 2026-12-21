@@ -1383,22 +1383,25 @@ var CALENDARS=[
  {id:"i31jakd1kfame3uctdr6vt4v88@group.calendar.google.com",name:"Alina · Trabajo",owner:"Alina",color:"#c5b1d8"},
  {id:"es.spain#holiday@group.v.calendar.google.com",name:"Juntos · Festivos",owner:"Juntos",color:"#7d9b76"}
 ];
-(function(){try{var sid=localStorage.getItem("pc-shared-calendar-id");if(sid)CALENDARS.push({id:sid,name:"Juntos",owner:"Juntos",color:"#7d9b76"});var pid=localStorage.getItem("pc-pedro-calendar-id");if(pid)CALENDARS.push({id:pid,name:"Pedro",owner:"Pedro",color:"#4c7a9b"});}catch(e){}})();
-var agendaToken=null,agendaTokenExpiry=0,agendaTimer=null,agendaRenewTimer=null,agendaTokenClient=null,agendaRenewing=false;
+var agendaToken=null,agendaTokenExpiry=0,agendaTimer=null,agendaRenewTimer=null,agendaTokenClient=null,agendaRenewing=false,agendaConnectTimer=null;
+var OWNER_COLORS={Alina:"#b7794c",Juntos:"#7d9b76",Pedro:"#4c7a9b"};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
 function agendaShell(){
- $("cal").innerHTML='<div class="cal-head"><div><h2>Agenda Alina + Pedro</h2><div style="font-size:11px;color:#8995a5;margin-top:2px"><span style="color:#b7794c">● Alina</span> · <span style="color:#7d9b76">● Juntos</span> · <span style="color:#4c7a9b">● Pedro (opcional)</span></div></div><div class="agenda-actions"><button class="agenda-btn" id="agenda-login">Conectar</button></div></div>'
- +'<div class="agenda-status" id="agenda-status">Conecta tu cuenta de Alina. No hace falta un Gmail conjunto: crea en Google Calendar un calendario «Alina + Pedro», compártelo con Pedro y pega aquí su ID.</div>'
- +'<details style="margin:6px 0"><summary style="cursor:pointer;font-size:12px;font-weight:600">Calendarios del panel</summary>'
- +'<div style="display:grid;gap:6px;margin:8px 0"><label style="font-size:11px">ID calendario compartido Alina + Pedro<input id="shared-cal-id" type="text" placeholder="...@group.calendar.google.com" style="width:100%;box-sizing:border-box;margin-top:3px;padding:10px;border-radius:10px;border:1px solid #d8cbb8;font-size:13px"></label>'
- +'<label style="font-size:11px">ID calendario personal de Pedro (opcional)<input id="pedro-cal-id" type="text" placeholder="Solo si Pedro lo comparte contigo" style="width:100%;box-sizing:border-box;margin-top:3px;padding:10px;border-radius:10px;border:1px solid #d8cbb8;font-size:13px"></label>'
- +'<button class="agenda-btn" id="agenda-cal-save" type="button">Guardar calendarios</button>'
- +'<div style="font-size:11px;line-height:1.45">Tus cosas: tu calendario. Cenas y planes con amigos: calendario «Alina + Pedro». Lo personal de Pedro solo aparece si él lo comparte.</div></div></details>'
- +'<div class="agenda-list" id="agenda-list"><div class="agenda-empty">Pulsa <b>Conectar</b> una vez con tu cuenta de Google. Si sale Error 400 origin_mismatch, falta autorizar https://panel-casa.alinageorgia1993.workers.dev en Google Cloud Console.</div></div>';
+ $("cal").innerHTML='<div class="cal-head"><div><h2>Agenda</h2><div style="font-size:11px;color:#8995a5;margin-top:2px"><span style="color:#b7794c">● Alina</span> · <span style="color:#7d9b76">● Juntos</span> · <span style="color:#4c7a9b">● Pedro</span></div></div><div class="agenda-actions"><button class="agenda-btn" id="agenda-login" type="button">Conectar</button></div></div>'
+ +'<div class="agenda-status" id="agenda-status">Solo lectura. Tus eventos, los de Pedro si comparte su calendario contigo, y como «Juntos» los planes donde añadas a Pedro como asistente.</div>'
+ +'<div class="agenda-list" id="agenda-list"><div class="agenda-empty">Pulsa <b>Conectar</b> una vez con tu cuenta de Google.</div></div>';
  $("agenda-login").addEventListener("click",function(){connectCalendar();});
- var _si=$("shared-cal-id"),_pi=$("pedro-cal-id");
- try{if(_si)_si.value=localStorage.getItem("pc-shared-calendar-id")||"";if(_pi)_pi.value=localStorage.getItem("pc-pedro-calendar-id")||"";}catch(e){}
- var _sb=$("agenda-cal-save");if(_sb)_sb.addEventListener("click",function(){function clean(v){return (v||"").replace(/^\s+|\s+$/g,"");}try{var sv=clean(_si&&_si.value),pv=clean(_pi&&_pi.value);if(sv)localStorage.setItem("pc-shared-calendar-id",sv);else localStorage.removeItem("pc-shared-calendar-id");if(pv)localStorage.setItem("pc-pedro-calendar-id",pv);else localStorage.removeItem("pc-pedro-calendar-id");}catch(e){}location.reload();});
+}
+function agendaSetConnecting(on){
+ var b=$("agenda-login");if(!b)return;
+ b.disabled=!!on;b.textContent=on?"Abriendo Google…":(agendaToken?"Actualizar acceso":"Conectar");
+}
+function agendaConnectHelp(){
+ agendaSetConnecting(false);
+ var el=$("agenda-status");
+ if(el)el.innerHTML='Google no ha abierto el acceso. Si ves <b>Error 400: origin_mismatch</b>, autoriza <b>https://panel-casa.alinageorgia1993.workers.dev</b> como <i>Authorized JavaScript origin</i> en <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console</a>, guarda, espera unos minutos y pulsa Conectar otra vez.';
+ var list=$("agenda-list");
+ if(list&&!agendaToken)list.innerHTML='<div class="agenda-empty">Falta autorizar el panel en Google. Sigue el paso de arriba y vuelve a pulsar <b>Conectar</b>.</div>';
 }
 function agendaMessage(msg){var el=$("agenda-status");if(el)el.textContent=msg;}
 function agendaReconnectState(){
@@ -1418,20 +1421,32 @@ function agendaScheduleRenewal(){
  agendaRenewTimer=setTimeout(function(){agendaRenewToken(false);},delay);
 }
 function agendaRenewToken(explicit){
- if(!agendaTokenClient){connectCalendar(explicit);return;}
+ if(!agendaTokenClient){connectCalendar();return;}
  if(agendaRenewing&&!explicit)return;
  agendaRenewing=true;
+ if(explicit){
+  agendaSetConnecting(true);agendaMessage("Abriendo Google… elige tu cuenta de Alina.");
+  if(agendaConnectTimer)clearTimeout(agendaConnectTimer);
+  agendaConnectTimer=setTimeout(function(){if(agendaRenewing&&!agendaToken)agendaConnectHelp();},12000);
+ }
  try{agendaTokenClient.requestAccessToken({prompt:explicit?"consent":"none"});}
- catch(e){agendaRenewing=false;if(explicit)agendaMessage("No se ha podido iniciar la autorización de Google.");else agendaReconnectState();}
+ catch(e){agendaRenewing=false;if(agendaConnectTimer)clearTimeout(agendaConnectTimer);if(explicit)agendaConnectHelp();else agendaReconnectState();}
 }
 function connectCalendar(){
- if(!window.google||!google.accounts||!google.accounts.oauth2){agendaMessage("No se ha podido cargar el acceso de Google. Recarga la página e inténtalo de nuevo.");return;}
+ agendaSetConnecting(true);agendaMessage("Abriendo Google…");
+ if(!window.google||!google.accounts||!google.accounts.oauth2){
+  var tries=0;var iv=setInterval(function(){tries++;
+   if(window.google&&google.accounts&&google.accounts.oauth2){clearInterval(iv);connectCalendar();}
+   else if(tries>20){clearInterval(iv);agendaConnectHelp();}
+  },500);
+  return;
+ }
  try{
   agendaTokenClient=google.accounts.oauth2.initTokenClient({
    client_id:GOOGLE_CLIENT_ID,
    scope:"https://www.googleapis.com/auth/calendar.readonly openid email",
    callback:function(resp){
-    agendaRenewing=false;
+    agendaRenewing=false;if(agendaConnectTimer)clearTimeout(agendaConnectTimer);agendaSetConnecting(false);
     if(resp&&resp.access_token){
      agendaToken=resp.access_token;
      agendaTokenExpiry=Date.now()+(Number(resp.expires_in||3600)-60)*1000;
@@ -1442,12 +1457,60 @@ function connectCalendar(){
      agendaTimer=setInterval(function(){if(agendaToken&&Date.now()<agendaTokenExpiry){loadAgenda();}else agendaReconnectState();},5*60*1000);
      agendaScheduleRenewal();
      var b=$("agenda-login");if(b)b.textContent="Actualizar acceso";
-    }else agendaReconnectState();
+    }else agendaConnectHelp();
    },
-   error_callback:function(){agendaRenewing=false;agendaReconnectState();}
+   error_callback:function(err){
+    agendaRenewing=false;if(agendaConnectTimer)clearTimeout(agendaConnectTimer);agendaSetConnecting(false);
+    if(err&&err.type==="popup_closed")agendaMessage("Ventana de Google cerrada sin conectar. Pulsa Conectar para intentarlo otra vez.");
+    else agendaConnectHelp();
+   }
   });
   agendaRenewToken(true);
- }catch(e){agendaMessage("Error al iniciar la conexión con Google Calendar.");}
+ }catch(e){agendaConnectHelp();}
+}
+
+function classifyCalendar(item){
+ var id=String(item.id||""),name=String(item.summary||id),low=(id+" "+name).toLowerCase();
+ if(low.indexOf("addressbook")>=0||low.indexOf("birthday")>=0||low.indexOf("cumple")>=0)return null;
+ if(low.indexOf("holiday")>=0||low.indexOf("festiv")>=0)return {id:id,name:"Festivos",owner:"Juntos",color:OWNER_COLORS.Juntos};
+ if(item.primary||id==="alinageorgia1993@gmail.com")return {id:id,name:"Alina",owner:"Alina",color:OWNER_COLORS.Alina};
+ if(id==="i31jakd1kfame3uctdr6vt4v88@group.calendar.google.com")return {id:id,name:"Trabajo",owner:"Alina",color:"#c5b1d8"};
+ if(/alina[^a-z]*(\+|y|and)[^a-z]*pedro|pedro[^a-z]*(\+|y|and)[^a-z]*alina|juntos/.test(low))return {id:id,name:name,owner:"Juntos",color:OWNER_COLORS.Juntos};
+ if(/pedro|soares/.test(low))return {id:id,name:"Pedro",owner:"Pedro",color:OWNER_COLORS.Pedro};
+ if(item.accessRole==="owner")return {id:id,name:name,owner:"Alina",color:item.backgroundColor||OWNER_COLORS.Alina};
+ if(id.indexOf("@group.calendar.google.com")>=0)return {id:id,name:name,owner:"Juntos",color:item.backgroundColor||OWNER_COLORS.Juntos};
+ return {id:id,name:"Pedro",owner:"Pedro",color:OWNER_COLORS.Pedro};
+}
+function discoverCalendars(){
+ return fetch("https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=freeBusyReader&showHidden=false&maxResults=100",{headers:{Authorization:"Bearer "+agendaToken}})
+ .then(function(r){if(!r.ok)throw new Error("CalendarList "+r.status);return r.json();})
+ .then(function(j){
+  var cals=(j.items||[]).map(classifyCalendar).filter(function(c){return !!c;});
+  return cals.length?cals:CALENDARS;
+ }).catch(function(){return CALENDARS;});
+}
+function eventOwner(ev){
+ var owner=(ev._calendar&&ev._calendar.owner)||"Alina";
+ var who=((ev.attendees||[]).map(function(a){return (a.email||"")+" "+(a.displayName||"");}).join(" ")+" "+((ev.organizer&&(ev.organizer.email+" "+(ev.organizer.displayName||"")))||"")).toLowerCase();
+ var hasPedro=/pedro|soares/.test(who),hasAlina=/alina|draghici|alinageorgia/.test(who);
+ if(hasPedro&&owner!=="Pedro")return "Juntos";
+ if(owner==="Pedro"&&hasAlina)return "Juntos";
+ return owner;
+}
+function dedupeEvents(events){
+ var seen={},out=[];
+ events.forEach(function(ev){
+  ev._owner=eventOwner(ev);
+  var start=ev.start?(ev.start.dateTime||ev.start.date||""):"";
+  var key=(ev.iCalUID||ev.id||ev.summary||"")+":"+start;
+  if(seen[key]){
+   var prev=seen[key];
+   if(prev._owner!==ev._owner)prev._owner="Juntos";
+   return;
+  }
+  seen[key]=ev;out.push(ev);
+ });
+ return out;
 }
 function calendarRequest(cal,from,to){
  var url="https://www.googleapis.com/calendar/v3/calendars/"+encodeURIComponent(cal.id)+"/events?"+[
@@ -1482,10 +1545,10 @@ function renderAgenda(events){
   var parts=key.split("-"),date=new Date(+parts[0],+parts[1]-1,+parts[2]);
   html+='<section class="agenda-day"><div class="agenda-date"><strong>'+date.getDate()+'</strong><span>'+esc(DIAS[date.getDay()].slice(0,3))+'</span><span>'+esc(MESES[date.getMonth()].slice(0,3))+'</span></div><div class="agenda-events">';
   groups[key].forEach(function(ev){
-   var cal=ev._calendar,detail=[];
+   var cal=ev._calendar,detail=[],owner=ev._owner||cal.owner,color=OWNER_COLORS[owner]||cal.color,label=owner+((cal.name&&cal.name!==owner)?" · "+cal.name:"");
    if(ev.location)detail.push("📍 "+ev.location);
    if(ev.description)detail.push(ev.description);
-   html+='<details class="agenda-event" style="--event-color:'+cal.color+'"><summary><div class="agenda-event-meta">'+esc(eventTime(ev))+'</div><div class="agenda-event-title"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:'+cal.color+';margin:0 6px 1px 0"></span>'+esc(ev.summary||"(Sin título)")+' <span style="font-size:10px;color:#8491a1;font-weight:400">· '+esc(cal.name)+'</span></div></summary>'+(detail.length?'<div class="agenda-event-detail">'+esc(detail.join("\n\n"))+'</div>':'')+'</details>';
+   html+='<details class="agenda-event" style="--event-color:'+color+'"><summary><div class="agenda-event-meta">'+esc(eventTime(ev))+'</div><div class="agenda-event-title"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:'+color+';margin:0 6px 1px 0"></span>'+esc(ev.summary||"(Sin título)")+' <span style="font-size:10px;color:#8491a1;font-weight:400">· '+esc(label)+'</span></div></summary>'+(detail.length?'<div class="agenda-event-detail">'+esc(detail.join("\n\n"))+'</div>':'')+'</details>';
   });
   html+='</div></section>';
  });
@@ -1495,9 +1558,11 @@ function loadAgenda(){
  if(!agendaToken){agendaMessage("Conecta tu cuenta para consultar tus próximos eventos.");return;}
  var now=new Date(),from=now.toISOString(),to=new Date(now.getTime()+60*86400000).toISOString();
  agendaMessage("Actualizando agenda…");
- Promise.all(CALENDARS.map(function(cal){return calendarRequest(cal,from,to).catch(function(){return [];});})).then(function(results){
+ discoverCalendars().then(function(cals){
+  return Promise.all(cals.map(function(cal){return calendarRequest(cal,from,to).catch(function(){return [];});}));
+ }).then(function(results){
   var all=[];results.forEach(function(a){all=all.concat(a);});
-  renderAgenda(all);
+  renderAgenda(dedupeEvents(all));
   if(!agendaToken){agendaReconnectState();return;}
   var atTxt=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Amsterdam",hour:"2-digit",minute:"2-digit"}).format(new Date());
   agendaMessage("Actualizada "+atTxt+" · próximos 60 días");
