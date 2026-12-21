@@ -1046,7 +1046,11 @@ img,iframe{max-width:100%}
 #domotica button{display:inline-block;min-width:150px;min-height:64px;margin:0 8px 8px 0;padding:10px 14px;border:0;border-radius:14px;background:#7a4a2b;color:#fff;font-size:18px;line-height:1.2;vertical-align:top}
 #domotica button small{display:block;font-size:13px;opacity:.85;margin-top:3px}
 #domotica button.is-on{background:#2e7d4f}
+#domotica button.is-alert{background:#b3261e}
+#domotica button.is-closed{background:#2e7d4f}
 #domotica button[disabled]{background:#b8a89a;color:#fff;opacity:.75}
+#domotica button.is-alert[disabled]{background:#b3261e;opacity:1}
+#domotica button.is-closed[disabled]{background:#2e7d4f;opacity:1}
 #domotica .dom-status{font-size:15px;margin-top:6px}
 </style>
 <section id="domotica" aria-label="Domótica">
@@ -1070,6 +1074,8 @@ img,iframe{max-width:100%}
     {title:"Archi",items:[
       {label:"Lord Archibald WC",hint:"Arenero · limpieza / estado",match:["lord archibald wc","arenero","litter","msp"],code:"switch",tuya:true,confirm:"¿Activar la limpieza del arenero de Archi ahora?"},
       {label:"Comida Lord Archibald",hint:"Comedero · dar 1 ración",match:["comida lord archibald","comedero","feeder","cwwsq"],code:"manual_feed",value:1,tuya:true,confirm:"¿Dar una ración de comida a Archi ahora?"}]},
+    {title:"Seguridad",items:[
+      {label:"Puerta de la entrada",hint:"Sensor de puerta · estado",match:["puerta de la entrada","mcs","door","sensor puerta"],code:"doorcontact_state",tuya:true,readonly:true}]},
     {title:"Cortinas",items:[
       {label:"Cortinas · Abrir",hint:"",match:["cortina","curtain","cl"],code:"control",value:"open"},
       {label:"Cortinas · Parar",hint:"",match:["cortina","curtain","cl"],code:"control",value:"stop"},
@@ -1101,7 +1107,7 @@ img,iframe{max-width:100%}
       for(i=0;i<GROUPS[g].items.length;i++){
         item=GROUPS[g].items[i];d=item.code?findDevice(item,used):null;
         cur=d?val(d,item.code):undefined;
-        disabled=!configured||!d||busy;
+        disabled=!configured||!d||busy||item.readonly;
         hint=item.hint;
         if(loadError)hint=loadError;
         else if(!configured)hint="Sin conectar · faltan secretos Tapo/Tuya en Cloudflare";
@@ -1109,11 +1115,15 @@ img,iframe{max-width:100%}
         else if(!d&&tapoDetail)hint="Error Tapo: "+tapoDetail;
         else if(!d)hint="Sin conectar · no aparece en la API";
         else if(d.error&&d.error.message)hint="Error Tapo: "+d.error.message+(d.error.code?" ("+d.error.code+")":"")+" · toca para probar";
+        else if(item.readonly&&cur===true)hint="Abierta";
+        else if(item.readonly&&cur===false)hint="Cerrada";
+        else if(item.readonly)hint="Estado aún no recibido · abre/cierra la puerta";
         else if(!d.online)hint="La nube lo marca sin conexión · toca para probar";
         else if(cur===true)hint="Encendido · toca para apagar";
         else if(cur===false)hint="Apagado · toca para encender";
+        if(d&&item.readonly){var bat=val(d,"battery_percentage");if(bat!==undefined&&bat!==null)hint+=" · Batería "+bat+"%";}
         if(d&&d.energy&&(d.energy.power_w!=null||d.energy.month_kwh!=null))hint+=" · "+(d.energy.power_w!=null?d.energy.power_w+" W":"")+(d.energy.month_kwh!=null?" · "+d.energy.month_kwh+" kWh este mes":"");
-        out+="<button type=\"button\""+(cur===true?" class=\"is-on\"":"")+(disabled?" disabled":"")+
+        out+="<button type=\"button\""+(item.readonly?(cur===true?" class=\"is-alert\"":(cur===false?" class=\"is-closed\"":"")):(cur===true?" class=\"is-on\"":""))+(disabled?" disabled":"")+
           " data-dev=\""+esc(d?d.id:"")+"\" data-source=\""+esc(d&&d.source?d.source:"")+"\" data-code=\""+esc(item.code||"")+"\" data-value=\""+esc(item.value===undefined?"":JSON.stringify(item.value))+"\" data-confirm=\""+esc(item.confirm||"")+"\">"+
           esc(d&&d.name?d.name:item.label)+"<small>"+esc(hint)+"</small></button>";
       }
@@ -1596,7 +1606,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* PANEL_CASA_MI_CASA_V1 */
 (function(){
   var API="https://panel-casa.alinageorgia1993.workers.dev/api/home";
-  var GROUPS=[["cl","Cortinas"],["clkg","Cortinas"],["cwwsq","Archi"],["msp","Archi"],["sd","Robot"],["cz","Enchufes y luces"],["kg","Enchufes y luces"],["dj","Enchufes y luces"]];
+  var GROUPS=[["cl","Cortinas"],["clkg","Cortinas"],["cwwsq","Archi"],["msp","Archi"],["sd","Robot"],["cz","Enchufes y luces"],["kg","Enchufes y luces"],["dj","Enchufes y luces"],["mcs","Seguridad"],["tdq","Seguridad"]];
   var SWITCHES=["switch","switch_1","switch_led","switch_go","power_go"];
   var INFO=[["percent_state","Posición","%"],["battery_percentage","Batería","%"],["excretion_times_day","Usos hoy",""],["cat_weight","Peso","g"],["feed_report","Última ración",""]];
   var data=null,failed=false,busy=false,note="",timer=null,feedMax=2;
@@ -1606,9 +1616,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function groupOf(d){var i;for(i=0;i<GROUPS.length;i++){if(GROUPS[i][0]===d.category)return GROUPS[i][1];}return "Otros";}
   function button(label,dev,code,value,cls){return '<button type="button" class="home-btn'+(cls?' '+cls:'')+'" data-dev="'+esc(dev)+'" data-code="'+esc(code)+'" data-value="'+esc(JSON.stringify(value))+'">'+esc(label)+'</button>';}
   function card(d){
-    var out='<div class="home-card'+(d.online?'':' offline')+'"><div class="home-name">'+esc(d.name||"Dispositivo")+'</div>';
+    var out='<div class="home-card'+(d.online?'':' offline')+(val(d,"doorcontact_state")===true?' door-open':'')+'"><div class="home-name">'+esc(d.name||"Dispositivo")+'</div>';
     var info=[],i,v,controls='';
-    if(!d.online)info.push("Sin conexión");
+    var door=val(d,"doorcontact_state");
+    if(door===true)info.push("Puerta abierta");
+    else if(door===false)info.push("Puerta cerrada");
+    if(!d.online&&door===undefined)info.push("Sin conexión");
     for(i=0;i<INFO.length;i++){v=val(d,INFO[i][0]);if(v!==undefined&&v!==null&&typeof v!=="object")info.push(INFO[i][1]+" "+v+INFO[i][2]);}
     out+='<div class="home-info">'+esc(info.join(" · "))+'</div>';
     if(d.online){
