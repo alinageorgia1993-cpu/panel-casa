@@ -336,11 +336,13 @@ export default {
       const list = homeIpList(env);
       return jsonResponse({ ip: clientIp(request), lock_enabled: list.length > 0, allowed: list.length ? isHomeIp(clientIp(request), list) : true }, 200, origin);
     }
-    /* Si HOME_IPS está definido, todo el panel y sus APIs responden solo a esa conexión. */
+    /* HOME_IPS solo bloquea los mandos de casa (Tapo/SmartLife), no el panel:
+       buses, agenda y el resto deben seguir funcionando desde el móvil fuera. */
     const homeIps = homeIpList(env);
-    if (homeIps.length && !isHomeIp(clientIp(request), homeIps)) {
+    const isHomeControl = url.pathname === "/api/home" || url.pathname.startsWith("/api/home/") || url.pathname.startsWith("/api/tapo/");
+    if (isHomeControl && homeIps.length && !isHomeIp(clientIp(request), homeIps)) {
       if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
-      return jsonResponse({ error: "HOME_NETWORK_ONLY", message: "Panel Casa solo funciona desde el Wi-Fi de casa." }, 403, origin);
+      return jsonResponse({ error: "HOME_NETWORK_ONLY", message: "Los mandos de casa solo funcionan desde el Wi-Fi de casa." }, 403, origin);
     }
     if (url.pathname === "/api/home" || url.pathname.startsWith("/api/home/")) return handleHome(request, env, url, origin);
     if (url.pathname === "/api/hermes") {
