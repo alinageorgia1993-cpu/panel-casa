@@ -2566,5 +2566,14 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
 .task-day{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:capitalize;color:#43515d;margin:10px 2px 0}
 </style>
 <style>#s4{display:none!important}@media(min-width:769px){#app.pc-dash #s1{grid-template-rows:106px minmax(0,1.38fr) minmax(0,.62fr)!important}}#dom-compact .dc-grid{gap:4px 7px!important;margin-top:6px!important}#dom-compact .dc-row{min-height:27px!important;height:27px!important}#dom-compact{padding:8px 11px!important}#waste-strip{margin-top:6px!important;padding:5px 8px!important;font-size:11px!important}@media(max-width:768px){#dom-compact .dc-row{min-height:28px!important;height:28px!important}}</style>
+<style>
+#s1 .clockbox{position:relative!important}
+#pc-wifi-btn{position:absolute!important;top:10px!important;right:12px!important;bottom:auto!important;left:auto!important;min-height:32px!important;height:32px!important;padding:0 12px!important;font-size:12.5px!important;border-radius:999px!important;line-height:30px!important;z-index:5!important;display:block!important}
+#s1 #date{padding-right:150px}
+@media(max-width:768px){#pc-wifi-btn{top:7px!important;right:8px!important;min-height:27px!important;height:27px!important;padding:0 9px!important;font-size:10.5px!important;line-height:25px!important}#s1 #date{padding-right:112px}}
+</style>
+<script>
+(function(){function move(){var b=document.getElementById("pc-wifi-btn"),c=document.querySelector("#s1 .clockbox");if(b&&c&&b.parentNode!==c)c.appendChild(b);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",move);else move();})();
+</script>
 </body>
 </html>
