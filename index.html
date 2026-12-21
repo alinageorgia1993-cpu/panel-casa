@@ -951,7 +951,7 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
     <div class="card home-shell">
       <div class="home-head"><h2>🏡 Mi casa</h2><span id="home-msg"></span></div>
       <div id="home-body"><div class="home-empty">Cargando dispositivos…</div></div>
-<!-- Panel Casa · Domótica: pegar antes de 
+<!-- Panel Casa · Domótica -->
 <style>
 /* PANEL_CASA_RESPONSIVE_20261221: móvil primero sin romper iPad pared */
 img,iframe{max-width:100%}
@@ -999,10 +999,16 @@ img,iframe{max-width:100%}
  #pc-wifi-btn{top:auto!important;bottom:82px!important;right:12px!important;min-height:52px!important}
 }
 @media(max-width:420px){#s1 #time{font-size:50px!important}.it{width:50%!important}#tabs button{font-size:12px!important}}
+
+@media(max-width:768px){
+ *{box-sizing:border-box!important}
+ #s1 #time{font-size:clamp(44px,13vw,58px)!important;white-space:nowrap}
+ #s1 .side{overflow:hidden!important}
+ #s1 #rtxt,#s1 .weather-label{white-space:normal!important;overflow-wrap:break-word}
+ #s1 .bus-stops{flex-wrap:wrap!important}
+ .card{max-width:100%!important}
+}
 </style>
-</body> en index.html. ES5 / iPad Air 1.
-     Sin secretos: usa los endpoints existentes del Worker (/api/home, /api/home/command, /api/tapo/monthly).
-     Si faltan credenciales Tuya/Tapo en Cloudflare, los botones se muestran deshabilitados como «Sin conectar». -->
 <style>
 #domotica{margin:12px;padding:14px;border-radius:18px;background:rgba(255,244,230,.92);color:#3b2a20;font-family:-apple-system,Helvetica,Arial,sans-serif}
 #domotica h2{margin:0 0 4px;font-size:26px}
