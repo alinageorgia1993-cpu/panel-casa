@@ -593,6 +593,32 @@ export default {
       if (id && !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return jsonResponse({ error: "INVALID_TASK_ID" }, 400, origin);
       try {
         if (request.method === "GET" && !id) {
+          const seedTasks = [
+            ["seed-archi-comedero","🐱 Rellenar comedero automático Archi · Alina","ARCHIBALD","2026-12-28","biweekly",1],
+            ["seed-archi-agua","🐱 Cambiar agua fuente Archi · Pedro","ARCHIBALD","2026-12-23","weekly",1],
+            ["seed-archi-bolsa","🐱 Vaciar bolsa arenero automático · Pedro","ARCHIBALD","2026-12-24","weekly",0],
+            ["seed-robot","🤖 Limpiar robot aspirador · Pedro","HOUSE","2026-12-22","every3",1],
+            ["seed-archi-arenero","🐱 Cambiar y limpiar arenero Archi · Pedro","ARCHIBALD","2027-01-03","biweekly",1],
+            ["seed-bano","🛁 Limpiar baño · Alina","HOUSE","2026-12-26","weekly",1],
+            ["seed-cocina","🍳 Limpiar cocina a fondo · Pedro","HOUSE","2026-12-26","weekly",1],
+            ["seed-suelos","🧹 Fregar suelos · Pedro","HOUSE","2026-12-27","weekly",1],
+            ["seed-polvo","✨ Quitar polvo salón y dormitorio · Alina","HOUSE","2026-12-27","weekly",0],
+            ["seed-sabanas","🛏️ Cambiar sábanas · Alina","HOUSE","2026-12-27","weekly",1],
+            ["seed-toallas","🧺 Cambiar toallas · Pedro","HOUSE","2026-12-24","weekly",1],
+            ["seed-lavadora-ropa","👕 Lavadora de ropa · Alina","HOUSE","2026-12-27","weekly",1],
+            ["seed-doblar","👚 Doblar y guardar ropa · Pedro","HOUSE","2026-12-27","weekly",1],
+            ["seed-compra","🛒 Compra grande · Juntos","ERRANDS","2026-12-27","weekly",0],
+            ["seed-nevera","🧊 Revisar nevera y caducidades · Alina","HOUSE","2026-12-22","weekly",0],
+            ["seed-plantas","🌿 Regar plantas · Alina","PLANTS","2026-12-23","weekly",0],
+            ["seed-filtro-fuente","🐱 Cambiar filtro fuente Archi · Pedro","ARCHIBALD","2027-01-05","monthly",0],
+            ["seed-stock-archi","🐱 Revisar comida y arena Archi y pedir · Alina","ARCHIBALD","2027-01-05","monthly",0],
+            ["seed-lavadora-limpieza","🧼 Limpiar lavadora · Pedro","HOUSE","2027-01-06","monthly",0]
+          ];
+          const seedNow = new Date().toISOString();
+          for (const [sid,title,cat,due,rec,alt] of seedTasks) {
+            await env.DB.prepare("INSERT OR IGNORE INTO tasks (id,title,category,due_date,due_time,priority,recurrence,status,created_at,updated_at,subtasks) VALUES (?,?,?,?,NULL,'normal',?,'open',?,?,?)")
+              .bind(sid,title,cat,due,rec,seedNow,seedNow,JSON.stringify(alt?[{id:"meta",title:"__alternate__",done:false}]:[])).run();
+          }
           const result = await env.DB.prepare("SELECT id,title,category,due_date,due_time,priority,recurrence,reminder_at,status,created_at,completed_at,subtasks FROM tasks ORDER BY CASE WHEN status='open' THEN 0 ELSE 1 END, COALESCE(due_date,'9999-12-31'), created_at DESC").all();
           const tasks = (result.results || []).map(t => {
             let subtasks = [];
@@ -606,7 +632,7 @@ export default {
           const title = String(body.title || "").trim().slice(0,160);
           const categories = ["PLANTS","HOUSE","ERRANDS","ADMIN","ARCHIBALD","PERSONAL"];
           const priorities = ["low","normal","high"];
-          const recurrences = ["daily","weekly","monthly"];
+          const recurrences = ["daily","every3","weekly","biweekly","monthly"];
           if (!title) return jsonResponse({ error: "TITLE_REQUIRED" }, 400, origin);
           if (body.due_date != null && !isValidDate(body.due_date)) return jsonResponse({ error: "INVALID_DUE_DATE" }, 400, origin);
           if (body.due_time != null && body.due_time !== "" && !isValidTime(body.due_time)) return jsonResponse({ error: "INVALID_DUE_TIME" }, 400, origin);
@@ -628,15 +654,18 @@ export default {
             if (!["open","done"].includes(body.status)) return jsonResponse({ error: "INVALID_STATUS" }, 400, origin);
             const completedAt = body.status === "done" ? now : null;
             await env.DB.prepare("UPDATE tasks SET status=?, completed_at=?, updated_at=? WHERE id=?").bind(body.status,completedAt,now,id).run();
-            if (body.status === "done" && current.status !== "done" && ["daily","weekly","monthly"].includes(current.recurrence)) {
-              const base = current.due_date || now.slice(0,10);
+            if (body.status === "done" && current.status !== "done" && ["daily","every3","weekly","biweekly","monthly"].includes(current.recurrence)) {
+              const today = now.slice(0,10);
+              const base = current.due_date && current.due_date > today ? current.due_date : today;
               const d = new Date(base + "T12:00:00Z");
               if (current.recurrence === "daily") d.setUTCDate(d.getUTCDate()+1);
+              if (current.recurrence === "every3") d.setUTCDate(d.getUTCDate()+3);
               if (current.recurrence === "weekly") d.setUTCDate(d.getUTCDate()+7);
+              if (current.recurrence === "biweekly") d.setUTCDate(d.getUTCDate()+14);
               if (current.recurrence === "monthly") { const day=d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+1); const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate(); d.setUTCDate(Math.min(day,last)); }
               const nextDate = d.toISOString().slice(0,10);
               await env.DB.prepare("INSERT INTO tasks (id,title,category,due_date,due_time,priority,recurrence,status,created_at,updated_at,subtasks) VALUES (?,?,?,?,?,?,?,'open',?,?,?)")
-                .bind(crypto.randomUUID(),current.title,current.category,nextDate,current.due_time || null,current.priority,current.recurrence,now,now,current.subtasks || "[]").run();
+                .bind(crypto.randomUUID(),(current.subtasks||"").includes("__alternate__")?(current.title.endsWith("· Alina")?current.title.replace(/· Alina$/,"· Pedro"):current.title.replace(/· Pedro$/,"· Alina")):current.title,current.category,nextDate,current.due_time || null,current.priority,current.recurrence,now,now,current.subtasks || "[]").run();
             }
           }
           if (Object.prototype.hasOwnProperty.call(body, "title")) {
@@ -655,7 +684,7 @@ export default {
             await env.DB.prepare("UPDATE tasks SET priority=?, updated_at=? WHERE id=?").bind(body.priority,now,id).run();
           }
           if (Object.prototype.hasOwnProperty.call(body, "recurrence")) {
-            const recurrences = ["daily","weekly","monthly"];
+            const recurrences = ["daily","every3","weekly","biweekly","monthly"];
             if (body.recurrence !== null && !recurrences.includes(body.recurrence)) return jsonResponse({ error: "INVALID_RECURRENCE" }, 400, origin);
             await env.DB.prepare("UPDATE tasks SET recurrence=?, updated_at=? WHERE id=?").bind(body.recurrence || null,now,id).run();
           }

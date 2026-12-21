@@ -951,7 +951,7 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
   </div>
   <div id="s2" class="screen off">
     <div class="row" style="-webkit-flex:1;flex:1">
-      <div class="card shop"><h2>🛒 Lista de la compra · toca lo que falta</h2><div class="items" id="items"></div>
+      <div class="card shop"><h2>🛒 Lista de la compra · toca lo que falta</h2><div id="shop-count" style="font-size:14px;margin:4px 0 10px"></div><form id="shop-add" style="display:flex;gap:8px;margin-bottom:14px"><input id="shop-new" type="text" maxlength="60" placeholder="Escribe algo nuevo… ej.: café, champú, pilas" style="flex:1;min-width:0;padding:13px;border-radius:14px;border:1.5px solid #b9a98f;font-size:16px"><button type="submit" style="padding:13px 18px;border:0;border-radius:14px;background:#22303a;color:#f6ecd9!important;font-weight:700;font-size:15px">Añadir</button></form><div class="items" id="items"></div>
         <div style="margin-top:16px"><button class="clr" id="clr">Vaciar lista de la compra</button></div>
       </div>
     </div>
@@ -969,7 +969,7 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
         <select id="task-category"><option value="HOUSE">HOUSE</option><option value="PLANTS">PLANTS</option><option value="ERRANDS">ERRANDS</option><option value="ADMIN">ADMIN</option><option value="ARCHIBALD">ARCHIBALD</option><option value="PERSONAL">PERSONAL</option></select>
         <input id="task-date" type="date" aria-label="Fecha">
         <select id="task-priority"><option value="normal">Normal</option><option value="high">Alta</option><option value="low">Baja</option></select>
-        <select id="task-recurrence" aria-label="Repetición"><option value="">Sin repetición</option><option value="daily">Diaria</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option></select>
+        <select id="task-recurrence" aria-label="Repetición"><option value="">Sin repetición</option><option value="daily">Diaria</option><option value="every3">Cada 3 días</option><option value="weekly">Semanal</option><option value="biweekly">Cada 2 semanas</option><option value="monthly">Mensual</option></select>
         <button type="submit">Añadir</button>
       </form>
       <div id="tasks-message" class="tasks-message">Conectando con la lista de tareas…</div>
@@ -1248,6 +1248,18 @@ papelwc:'<path d="M13 13h20v18H13z" fill="#fff" stroke="#aebfd0" stroke-width="2
 function shopIcon(k){return '<svg class="shop-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'+(SHOP_ICONS[k]||SHOP_ICONS.queso)+'</svg>';}
 
 var ITEMS=[["tomates","Tomates"],["yogur","Yogur"],["yakult","Yakult"],["zumo","Zumo naranja"],["pan","Pan"],["croissants","Croissants"],["queso","Queso"],["feta","Feta"],["carne","Carne picada"],["pollo","Pollo"],["cerdo","Cerdo"],["salchichas","Salchichas"],["leche","Leche"],["huevos","Huevos"],["aguacate","Aguacate"],["platanos","Plátanos"],["kiwi","Kiwi"],["arandanos","Arándanos"],["wraps","Wraps"],["pasta","Pasta"],["patatas","Patatas"],["pepino","Pepino"],["pimientos","Pimientos"],["limones","Limones"],["ajo","Ajo"],["cebolla","Cebolla"],["aceitunas","Aceitunas"],["atun","Atún"],["comida","Comida Archi"],["arena","Arena Archi"],["papelcocina","Papel cocina"],["suavizante","Suavizante"],["toallitas","Toallitas"],["papelwc","Papel WC"]];
+var SHOP_CATS=[
+["Fruta y verdura",[["tomates","Tomates"],["aguacate","Aguacate"],["platanos","Plátanos"],["kiwi","Kiwi"],["arandanos","Arándanos"],["patatas","Patatas"],["pepino","Pepino"],["pimientos","Pimientos"],["limones","Limones"],["ajo","Ajo"],["cebolla","Cebolla"],["aceitunas","Aceitunas"],["manzanas","Manzanas"],["naranjas","Naranjas"],["fresas","Fresas"],["lechuga","Lechuga"],["zanahorias","Zanahorias"],["calabacin","Calabacín"],["champinones","Champiñones"],["brocoli","Brócoli"]]],
+["Frescos",[["yogur","Yogur"],["yakult","Yakult"],["queso","Queso"],["feta","Feta"],["leche","Leche"],["huevos","Huevos"],["mantequilla","Mantequilla"],["nata","Nata"],["jamon","Jamón"],["pavo","Pavo lonchas"],["hummus","Hummus"],["mozzarella","Mozzarella"]]],
+["Carne y pescado",[["carne","Carne picada"],["pollo","Pollo"],["cerdo","Cerdo"],["salchichas","Salchichas"],["ternera","Ternera"],["salmon","Salmón"],["gambas","Gambas"],["bacon","Bacon"]]],
+["Pan y despensa",[["pan","Pan"],["croissants","Croissants"],["wraps","Wraps"],["pasta","Pasta"],["atun","Atún"],["arroz","Arroz"],["avena","Avena"],["cereales","Cereales"],["aceite","Aceite oliva"],["vinagre","Vinagre"],["sal","Sal"],["azucar","Azúcar"],["cafe","Café"],["te","Té"],["miel","Miel"],["chocolate","Chocolate"],["galletas","Galletas"],["frutossecos","Frutos secos"],["tomatefrito","Tomate frito"],["legumbres","Legumbres"],["harina","Harina"],["especias","Especias"]]],
+["Congelados",[["verdurascong","Verdura congelada"],["pizza","Pizza"],["helado","Helado"],["patatasfritas","Patatas fritas"],["frutacong","Fruta congelada"]]],
+["Bebidas",[["zumo","Zumo naranja"],["agua","Agua"],["cocacola","Refresco"],["cerveza","Cerveza"],["vino","Vino"],["lecheavena","Leche avena"]]],
+["Hogar y limpieza",[["papelcocina","Papel cocina"],["suavizante","Suavizante"],["toallitas","Toallitas"],["papelwc","Papel WC"],["detergente","Detergente ropa"],["lavavajillas","Lavavajillas"],["limpiador","Limpiador multiusos"],["lejia","Lejía"],["bolsasbasura","Bolsas basura"],["esponjas","Esponjas"],["aluminio","Papel aluminio"],["film","Film transparente"],["pilas","Pilas"],["bombillas","Bombillas"]]],
+["Archi",[["comida","Comida Archi"],["arena","Arena Archi"],["snacksarchi","Snacks Archi"],["bolsasarenero","Bolsas arenero"],["filtrofuente","Filtro fuente"]]],
+["Personal",[["champu","Champú"],["gel","Gel ducha"],["dentifrico","Dentífrico"],["desodorante","Desodorante"],["crema","Crema"],["mascarilla","Mascarilla"],["compresas","Compresas"],["afeitar","Afeitar"]]]
+];
+var SHOP_FALLBACK={manzanas:"tomates",naranjas:"limones",fresas:"arandanos",lechuga:"pepino",zanahorias:"pimientos",calabacin:"pepino",champinones:"ajo",brocoli:"pepino",mantequilla:"queso",nata:"leche",jamon:"cerdo",pavo:"pollo",hummus:"feta",mozzarella:"feta",ternera:"carne",salmon:"atun",gambas:"atun",bacon:"salchichas",arroz:"pasta",avena:"yogur",cereales:"yogur",aceite:"aceitunas",vinagre:"zumo",sal:"feta",azucar:"feta",cafe:"zumo",te:"zumo",miel:"limones",chocolate:"galletas",galletas:"croissants",frutossecos:"aceitunas",tomatefrito:"tomates",legumbres:"aceitunas",harina:"pan",especias:"ajo",verdurascong:"pepino",pizza:"queso",helado:"yogur",patatasfritas:"patatas",frutacong:"arandanos",agua:"leche",cocacola:"zumo",cerveza:"zumo",vino:"zumo",lecheavena:"leche",detergente:"suavizante",lavavajillas:"toallitas",limpiador:"toallitas",lejia:"toallitas",bolsasbasura:"papelwc",esponjas:"toallitas",aluminio:"papelcocina",film:"papelcocina",pilas:"queso",bombillas:"limones",snacksarchi:"comida",bolsasarenero:"arena",filtrofuente:"arena",champu:"suavizante",gel:"suavizante",dentifrico:"toallitas",desodorante:"suavizante",crema:"yogur",mascarilla:"toallitas",compresas:"papelwc",afeitar:"toallitas"};
 /* ============================================ */
 
 function $(i){return document.getElementById(i);}
@@ -1465,8 +1477,8 @@ function taskRender(){
  if(!shown.length){$("tasks-list").innerHTML='<div class="tasks-empty">'+(taskView==="history"?"Todavía no hay tareas completadas.":taskView==="today"?"No tienes tareas pendientes para hoy.":"No tienes tareas pendientes en los próximos 7 días.")+'</div>';return;}
  var out="";
  shown.forEach(function(t){
-  var done=t.status==="done",subs=Array.isArray(t.subtasks)?t.subtasks:[];
-  var recurrence=t.recurrence?({daily:" · diaria",weekly:" · semanal",monthly:" · mensual"}[t.recurrence]||""):"";
+  var done=t.status==="done",subs=(Array.isArray(t.subtasks)?t.subtasks:[]).filter(function(x){return x.title!=="__alternate__";});
+  var recurrence=t.recurrence?({daily:" · diaria",every3:" · cada 3 días",weekly:" · semanal",biweekly:" · cada 2 semanas",monthly:" · mensual"}[t.recurrence]||""):"";
   out+='<div class="task-row'+(done?' done':'')+'"><input type="checkbox" data-task-done="'+taskEsc(t.id)+'" '+(done?'checked':'')+' aria-label="Completar tarea"><div><div class="task-title">'+taskEsc(t.title)+'</div><div class="task-meta">'+taskEsc(t.category)+' · '+(t.due_date?taskEsc(t.due_date):"Sin fecha")+taskEsc(recurrence)+'</div></div><div class="task-priority">'+(t.priority==="high"?"ALTA":t.priority==="low"?"BAJA":"")+'</div><div class="task-actions">'+(!done?'<button type="button" data-task-edit="'+taskEsc(t.id)+'">Editar</button><button type="button" data-task-subadd="'+taskEsc(t.id)+'">＋ paso</button><button type="button" data-task-postpone="'+taskEsc(t.id)+'">Aplazar</button>':'')+'</div><button type="button" class="task-delete" data-task-delete="'+taskEsc(t.id)+'" aria-label="Eliminar tarea">×</button>';
   if(subs.length){out+='<div class="task-subtasks">';subs.forEach(function(sub,n){out+='<label class="task-subtask'+(sub.done?' done':'')+'"><input type="checkbox" data-task-sub="'+taskEsc(t.id)+'" data-sub-index="'+n+'" '+(sub.done?'checked':'')+'><span>'+taskEsc(sub.title)+'</span></label>';});out+='</div>';}
   out+='</div>';
@@ -1495,7 +1507,7 @@ $("tasks-list").addEventListener("click",function(e){
   if(["PLANTS","HOUSE","ERRANDS","ADMIN","ARCHIBALD","PERSONAL"].indexOf(category)<0){taskMessage("Categoría no válida.");return;}
   var due=prompt("Fecha (AAAA-MM-DD) o vacío para quitarla:",t.due_date||"");if(due===null)return;if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){taskMessage("Fecha no válida. Usa AAAA-MM-DD.");return;}
   var priority=prompt("Prioridad (high, normal, low):",t.priority||"normal");if(priority===null)return;priority=priority.trim().toLowerCase();if(["high","normal","low"].indexOf(priority)<0){taskMessage("Prioridad no válida.");return;}
-  var recurrence=prompt("Repetición (daily, weekly, monthly) o vacío:",t.recurrence||"");if(recurrence===null)return;recurrence=recurrence.trim().toLowerCase();if(recurrence&&!["daily","weekly","monthly"].includes(recurrence)){taskMessage("Repetición no válida.");return;}
+  var recurrence=prompt("Repetición (daily, every3, weekly, biweekly, monthly) o vacío:",t.recurrence||"");if(recurrence===null)return;recurrence=recurrence.trim().toLowerCase();if(recurrence&&!["daily","every3","weekly","biweekly","monthly"].includes(recurrence)){taskMessage("Repetición no válida.");return;}
   taskRequest(TASKS_API+"/"+encodeURIComponent(editId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:title.trim(),category:category,due_date:due||null,priority:priority,recurrence:recurrence||null})}).then(taskLoad).catch(function(err){taskMessage("No se pudo editar: "+err.message);});return;
  }
  if(addId){var title=prompt("¿Qué pequeño paso quieres añadir?");if(!title||!title.trim())return;var t=taskItems.find(function(x){return x.id===addId;});if(!t)return;var subs=(t.subtasks||[]).slice();subs.push({id:String(Date.now()),title:title.trim(),done:false});taskUpdate(addId,{subtasks:subs}).catch(function(err){taskMessage("No se pudo añadir el paso: "+err.message);});return;}
@@ -1513,18 +1525,36 @@ $("task-smart").addEventListener("click",function(){
 });
 taskLoad();
 
-/* --- lista de la compra --- */
-var sel={};try{sel=JSON.parse(ls("lista")||"{}");}catch(e){}
+/* --- lista de la compra por categorías + personalizados --- */
+var sel={},customItems=[];
+try{sel=JSON.parse(ls("lista-v2")||"{}");}catch(e){}
+try{customItems=JSON.parse(ls("lista-personalizada")||"[]");}catch(e){}
+if(!Object.keys(sel).length){try{var oldSel=JSON.parse(ls("lista")||"{}");for(var oi=0;oi<ITEMS.length;oi++){if(oldSel[oi])sel[ITEMS[oi][0]]=true;}}catch(e){}}
+function shopSave(){ls("lista-v2",JSON.stringify(sel));ls("lista-personalizada",JSON.stringify(customItems));}
 function drawItems(){
-  var h="",i;
-  for(i=0;i<ITEMS.length;i++){h+='<div class="it'+(sel[i]?" sel":"")+'" data-i="'+i+'"><div>'+shopIcon(ITEMS[i][0])+ITEMS[i][1]+'</div></div>';}
+  var h="",count=0,c,i,key;
+  for(c=0;c<SHOP_CATS.length;c++){
+    h+='<h3 style="width:100%;flex:0 0 100%;grid-column:1/-1;margin:16px 0 8px;font-size:18px">'+SHOP_CATS[c][0]+'</h3>';
+    for(i=0;i<SHOP_CATS[c][1].length;i++){key=SHOP_CATS[c][1][i][0];if(sel[key])count++;
+      h+='<div class="it'+(sel[key]?" sel":"")+'" data-key="'+key+'"><div>'+shopIcon(SHOP_ICONS[key]?key:(SHOP_FALLBACK[key]||"queso"))+SHOP_CATS[c][1][i][1]+'</div></div>';}
+  }
+  h+='<h3 style="width:100%;flex:0 0 100%;grid-column:1/-1;margin:16px 0 8px;font-size:18px">✍️ Mis cosas</h3>';
+  if(!customItems.length)h+='<div style="width:100%;flex:0 0 100%;font-size:14px;opacity:.75;padding:4px">Escribe arriba lo que quieras añadir. Quedará guardado aquí.</div>';
+  for(i=0;i<customItems.length;i++){key="custom:"+customItems[i];if(sel[key])count++;
+    h+='<div class="it'+(sel[key]?" sel":"")+'" data-key="'+esc(key)+'"><div>'+shopIcon("queso")+esc(customItems[i])+'<button type="button" data-del="'+i+'" aria-label="Borrar" style="display:block;margin:4px auto 0;border:0;background:transparent;color:#b3261e;font-size:18px;line-height:1">× borrar</button></div></div>';}
   $("items").innerHTML=h;
+  $("shop-count").textContent=count?("🛒 Faltan "+count+" cosas · toca para marcar/desmarcar"):"Nada marcado. Toca lo que falte.";
 }
 $("items").addEventListener("click",function(e){
-  var n=e.target;while(n&&!n.getAttribute("data-i")){n=n.parentNode;if(n===document)return;}
-  if(!n)return;var i=n.getAttribute("data-i");sel[i]=!sel[i];ls("lista",JSON.stringify(sel));drawItems();
+  var del=e.target.getAttribute&&e.target.getAttribute("data-del");
+  if(del!==null&&del!==undefined){var name=customItems[+del];if(confirm("¿Borrar «"+name+"» de Mis cosas?")){delete sel["custom:"+name];customItems.splice(+del,1);shopSave();drawItems();}return;}
+  var n=e.target;while(n&&!(n.getAttribute&&n.getAttribute("data-key"))){n=n.parentNode;if(n===document)return;}
+  if(!n)return;var k=n.getAttribute("data-key");sel[k]=!sel[k];if(!sel[k])delete sel[k];shopSave();drawItems();
 });
-$("clr").addEventListener("click",function(){if(confirm("¿Vaciar la lista?")){sel={};ls("lista","{}");drawItems();}});
+$("shop-add").addEventListener("submit",function(e){e.preventDefault();var v=$("shop-new").value.replace(/^\s+|\s+$/g,"");if(!v)return;
+  var exists=false,i;for(i=0;i<customItems.length;i++)if(customItems[i].toLowerCase()===v.toLowerCase())exists=true;
+  if(!exists)customItems.push(v);sel["custom:"+v]=true;$("shop-new").value="";shopSave();drawItems();});
+$("clr").addEventListener("click",function(){if(confirm("¿Desmarcar todo? Tus cosas escritas se quedan guardadas.")){sel={};shopSave();drawItems();}});
 drawItems();
 
 /* --- pestañas --- */
@@ -1915,37 +1945,45 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
 </style>
 
 <style>
-#hogar2{margin-top:12px;padding:16px}
-#hogar2 h2{margin:0 0 10px}
-.hogar-row{display:-webkit-flex;display:flex;gap:8px;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin-bottom:12px}
-.hogar-row button{-webkit-flex:1;flex:1;min-width:96px;min-height:52px;border-radius:14px;border:1px solid #d8cbb8;background:#fffaf2;font-size:15px;font-weight:650;color:#26343f}
-.hogar-row button.on{background:#22303a;color:#f6ecd9}
+#hogar2{margin-top:12px;padding:18px}
+#hogar2 h2{margin:0 0 6px}
+#hogar2 .hogar-sub{font-size:14px;opacity:.78;margin-bottom:12px}
 .hogar-grid{display:-webkit-flex;display:flex;gap:10px;-webkit-flex-wrap:wrap;flex-wrap:wrap}
-.hogar-col{-webkit-flex:1;flex:1;min-width:180px;background:rgba(255,255,255,.55);border-radius:16px;padding:12px}
-.hogar-col h3{margin:0 0 8px;font-size:15px}
-.hogar-col label{display:block;font-size:14px;padding:7px 0}
-.hogar-col input[type=text]{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #d8cbb8;font-size:14px}
+.hogar-col{-webkit-flex:1;flex:1;min-width:210px;background:rgba(255,255,255,.62);border-radius:18px;padding:14px}
+.hogar-col h3{margin:0 0 8px;font-size:17px}
+.hogar-col ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.55}
+.hogar-col button{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:14px;background:#22303a;color:#f6ecd9;font-size:15px;font-weight:700}
 @media(max-width:768px){.hogar-col{min-width:100%}}
 </style>
 <script>
-/* Hogar para dos: Alina + Pedro (ES5, localStorage) */
+/* Hogar rehecho: próximas tareas, compra y Archi */
 (function(){
- function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
  var s1=document.getElementById("s1");if(!s1)return;
+ function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
  var card=document.createElement("div");card.className="card";card.id="hogar2";
- card.innerHTML='<h2>🏠 Hogar · Alina + Pedro</h2>'
+ card.innerHTML='<h2>🏠 Hogar · Alina + Pedro</h2><div class="hogar-sub">Lo próximo en casa, sin listas viejas.</div>'
   +'<div class="hogar-grid">'
-  +'<div class="hogar-col"><h3>🛒 Compra compartida</h3><input type="text" id="hogar-compra" placeholder="Ej.: leche, huevos, arena de Archi"><div style="font-size:12px;margin-top:6px">Se guarda en este panel. La lista detallada sigue en Cocina.</div></div>'
-  +'<div class="hogar-col"><h3>✓ Tareas repartidas</h3><label><input type="checkbox" data-h="t1"> Alina: cocina / compra</label><label><input type="checkbox" data-h="t2"> Pedro: basura / robot</label><label><input type="checkbox" data-h="t3"> Juntos: cierre de casa</label></div>'
-  +'<div class="hogar-col"><h3>🐱 Archi compartido</h3><label><input type="checkbox" data-h="a1"> Comida y agua</label><label><input type="checkbox" data-h="a2"> Arenero limpio</label><label><input type="checkbox" data-h="a3"> Juego / cepillado</label></div>'
+  +'<div class="hogar-col"><h3>✓ Próximas tareas</h3><ul id="hogar-tasks"><li>Cargando…</li></ul><button type="button" data-go="s3">Ver Tasks</button></div>'
+  +'<div class="hogar-col"><h3>🛒 Compra</h3><ul id="hogar-shop"><li>Cargando…</li></ul><button type="button" data-go="s2">Abrir lista</button></div>'
+  +'<div class="hogar-col"><h3>🐱 Archi</h3><ul id="hogar-archi"><li>Cargando…</li></ul><button type="button" data-go="s4">Mi casa · Archi</button></div>'
   +'</div>';
  var papier=document.getElementById("papier");
  if(papier&&papier.parentNode===s1)s1.insertBefore(card,papier);else s1.appendChild(card);
- var compra=document.getElementById("hogar-compra");compra.value=ls("pc-hogar-compra")||"";
- compra.oninput=function(){ls("pc-hogar-compra",compra.value);};
- var checks=card.getElementsByTagName("input");
- for(var i=0;i<checks.length;i++){(function(c){if(c.type!=="checkbox")return;var k="pc-hogar-"+c.getAttribute("data-h");
-  c.checked=ls(k)==="1";c.onchange=function(){ls(k,c.checked?"1":"0");};})(checks[i]);}
+ card.addEventListener("click",function(e){var go=e.target.getAttribute&&e.target.getAttribute("data-go");if(!go)return;
+   var tabs=document.querySelectorAll("#tabs button");for(var i=0;i<tabs.length;i++)if(tabs[i].getAttribute("data-s")===go)tabs[i].click();});
+ function fmt(d){if(!d)return "sin fecha";var p=d.split("-");return p[2]+"/"+p[1];}
+ function load(){
+   try{var sel=JSON.parse(localStorage.getItem("lista-v2")||"{}"),n=Object.keys(sel).length;
+     document.getElementById("hogar-shop").innerHTML="<li>"+(n?("Faltan <b>"+n+"</b> cosas"):"Nada marcado")+"</li><li>Escribe cosas nuevas en Cocina</li>";}catch(e){}
+   fetch("https://panel-casa.alinageorgia1993.workers.dev/api/tasks",{cache:"no-store",headers:{"Accept":"application/json"}})
+   .then(function(r){return r.json();}).then(function(data){
+     var open=(data.tasks||[]).filter(function(t){return t.status!=="done";}).sort(function(a,b){return (a.due_date||"9999").localeCompare(b.due_date||"9999");});
+     var top=open.slice(0,5),archi=open.filter(function(t){return t.category==="ARCHIBALD";}).slice(0,4);
+     document.getElementById("hogar-tasks").innerHTML=top.length?top.map(function(t){return "<li>"+fmt(t.due_date)+" · "+esc(t.title)+"</li>";}).join(""):"<li>Sin tareas pendientes</li>";
+     document.getElementById("hogar-archi").innerHTML=archi.length?archi.map(function(t){return "<li>"+fmt(t.due_date)+" · "+esc(t.title)+"</li>";}).join(""):"<li>Sin tareas de Archi</li>";
+   }).catch(function(){document.getElementById("hogar-tasks").innerHTML="<li>Abre Tasks para verlas</li>";document.getElementById("hogar-archi").innerHTML="<li>Comedero, fuente y arenero en Tasks</li>";});
+ }
+ load();setInterval(load,120000);
 })();
 </script>
 <style>
