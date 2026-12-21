@@ -2165,5 +2165,16 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
+<style>
+/* PANEL_CASA_COCINA_GRID: compra en rejilla pequena en movil.
+   Antes: .it al 50% + gap 7px no cabian dos por fila y saltaba a 1 columna. */
+@media(max-width:768px){
+ #s2 .items{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+ #s2 .it{width:auto!important;min-width:0!important;padding:0!important}
+ #s2 .it div{height:auto!important;min-height:64px!important;padding:7px 2px 6px!important;font-size:12px!important;line-height:1.2!important;border-radius:16px!important}
+ #s2 .it div span{font-size:22px!important;line-height:1.15!important;margin-bottom:2px}
+ #s2 .shop h2{font-size:17px!important}
+}
+</style>
 </body>
 </html>
