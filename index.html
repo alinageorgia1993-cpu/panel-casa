@@ -2132,5 +2132,169 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   if(location.hash==="#ofertas"){var b=document.querySelector('#tabs button[data-s="s5"]');if(b)setTimeout(function(){b.click();},50);}
 })();
 </script>
+
+<style>
+/* DASHBOARD_COMPACTO_V26: Inicio en una pantalla, domótica en interruptores pequeños */
+#tapo-quick{display:none!important}
+#dom-compact{padding:12px 14px!important;margin:0!important;background:#f6f1e8!important;color:#1d2933!important;overflow:hidden!important}
+#dom-compact h2{margin:0!important;font-size:17px!important}
+#dom-compact .dc-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#dom-compact .dc-note{font-size:11px;color:#8a4b3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58%}
+#dom-compact .dc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+#dom-compact button{min-height:46px;border:0;border-radius:13px;background:#e7ded2;color:#26343f;font-size:13px;font-weight:700;padding:6px 8px;text-align:left;line-height:1.15}
+#dom-compact button small{display:block;font-size:10.5px;font-weight:600;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dom-compact button.is-on{background:#2e7d4f;color:#fff}
+#dom-compact button.is-alert{background:#b3261e;color:#fff}
+#dom-compact button.is-closed{background:#2e7d4f;color:#fff}
+#dom-compact button[disabled]{opacity:.72}
+#dom-compact .dc-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3ab;margin-right:6px;vertical-align:1px}
+#dom-compact button.is-on .dc-dot,#dom-compact button.is-closed .dc-dot{background:#b9f0cd}
+#dom-compact button.is-alert .dc-dot{background:#ffd2cd}
+@media(min-width:769px){
+ #app.pc-dash{position:fixed!important;top:0!important;left:0!important;right:0!important;height:100vh!important;overflow:hidden!important}
+ #app.pc-dash #app{height:100vh!important;min-height:0!important;overflow:hidden!important;padding:64px 14px 12px 92px!important;box-sizing:border-box!important}
+ #app.pc-dash #s1:not(.off){display:grid!important;height:100%!important;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr)!important;grid-template-rows:88px minmax(0,1fr) minmax(0,.92fr)!important;grid-template-areas:"top top" "bus dom" "bus hogar"!important;gap:10px!important;overflow:hidden!important}
+ #app.pc-dash #s1 .row.top{grid-area:top;display:flex!important;flex-direction:row!important;gap:10px!important;height:88px!important;margin:0!important}
+ #app.pc-dash #s1 .clockbox{flex:1.2!important;padding:10px 16px!important;min-height:0!important}
+ #app.pc-dash #s1 #time{font-size:42px!important;line-height:44px!important}
+ #app.pc-dash #s1 #date{font-size:14px!important;margin:0!important}
+ #app.pc-dash #s1 #tarif{display:none!important}
+ #app.pc-dash #s1 .side{flex:1!important;padding:10px 16px!important;min-height:0!important}
+ #app.pc-dash #s1 #temp{font-size:32px!important}
+ #app.pc-dash #s1 #rbars{display:none!important}
+ #app.pc-dash #s1 .row.mid{grid-area:bus;display:block!important;height:100%!important;margin:0!important;overflow:hidden!important}
+ #app.pc-dash #s1 .bus{height:100%!important;padding:12px 14px!important;overflow:hidden!important;box-sizing:border-box!important}
+ #app.pc-dash #s1 .bus h2{font-size:17px!important;margin:0!important}
+ #app.pc-dash #route-recommend{padding:6px 10px!important;margin:6px 0!important}
+ #app.pc-dash #route-recommend strong{font-size:14px!important;line-height:1.25!important;margin-top:4px!important}
+ #app.pc-dash #route-recommend .route-sub,#app.pc-dash #s1 #busup{display:none!important}
+ #app.pc-dash #s1 .bus-stops{gap:7px!important}
+ #app.pc-dash #s1 .bus-stops>div{padding:8px 11px!important;margin:0!important}
+ #app.pc-dash .dep-row{padding:4px 0!important;gap:9px!important}
+ #app.pc-dash .dep-row:nth-of-type(n+4){display:none!important}
+ #app.pc-dash .dep-main{font-size:13.5px!important}
+ #app.pc-dash .dep-main small{font-size:11.5px!important}
+ #app.pc-dash #dom-compact{grid-area:dom}
+ #app.pc-dash #hogar2{grid-area:hogar;margin:0!important;padding:12px 14px!important;overflow:hidden!important}
+ #app.pc-dash #hogar2 h2{font-size:17px!important;margin:0 0 7px!important}
+ #app.pc-dash #hogar2 .hogar-sub{display:none!important}
+ #app.pc-dash #hogar2 .hogar-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ #app.pc-dash #hogar2 .hogar-col{min-width:0!important;padding:9px!important;border-radius:13px!important}
+ #app.pc-dash #hogar2 .hogar-col h3{font-size:12.5px!important;margin:0 0 5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app.pc-dash #hogar2 .hogar-col ul{font-size:11.5px!important;line-height:1.35!important;padding-left:14px!important}
+ #app.pc-dash #hogar2 .hogar-col li:nth-child(n+4){display:none!important}
+ #app.pc-dash #hogar2 .hogar-col button{min-height:34px!important;margin-top:7px!important;font-size:12px!important;border-radius:10px!important}
+ #app.pc-dash #s1 #papier{display:none!important}
+}
+@media(max-width:768px){
+ #app.pc-dash{position:fixed!important;top:0!important;left:0!important;right:0!important;height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+ #app.pc-dash #app{height:100dvh!important;min-height:0!important;overflow:hidden!important;padding:56px 9px 78px!important;box-sizing:border-box!important}
+ #app.pc-dash #s1:not(.off){display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;height:auto!important;gap:8px!important;overflow:hidden!important}
+ #app.pc-dash #s1 .row.top{display:flex!important;flex-direction:row!important;gap:8px!important;height:82px!important;flex:0 0 82px!important;margin:0!important}
+ #app.pc-dash #s1 .clockbox{flex:1.15!important;min-height:0!important;padding:9px 12px!important}
+ #app.pc-dash #s1 #time{font-size:36px!important;line-height:38px!important}
+ #app.pc-dash #s1 #date{font-size:12px!important;margin:0!important}
+ #app.pc-dash #s1 #tarif{display:none!important}
+ #app.pc-dash #s1 .side{flex:1!important;min-height:0!important;padding:9px 12px!important}
+ #app.pc-dash #s1 .weather-label{font-size:11px!important}
+ #app.pc-dash #s1 #temp{font-size:27px!important}
+ #app.pc-dash #s1 #rtxt{font-size:12px!important}
+ #app.pc-dash #s1 #rbars{display:none!important}
+ #app.pc-dash #s1 .row.mid{flex:0 0 332px!important;min-height:0!important;height:332px!important;max-height:332px!important;margin:0!important;overflow:hidden!important}
+ #app.pc-dash #s1 .bus{height:100%!important;padding:10px 12px!important;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important}
+ #app.pc-dash #s1 .bus-stops{flex:1 1 0!important;min-height:0!important}
+ #app.pc-dash #s1 .bus-stops>div{flex:1 1 0!important;min-height:0!important;overflow:hidden!important}
+ #app.pc-dash #s1 .bus h2{font-size:16px!important;margin:0!important}
+ #app.pc-dash #route-recommend{padding:5px 9px!important;margin:5px 0!important}
+ #app.pc-dash #route-recommend .route-switch button{min-height:32px!important}
+ #app.pc-dash #route-recommend strong{display:none!important}
+ #app.pc-dash #route-recommend .route-sub,#app.pc-dash #route-recommend>div:not(.route-switch),#app.pc-dash #s1 #busup{display:none!important}
+ #app.pc-dash #s1 .bus-stops{gap:6px!important}
+ #app.pc-dash #s1 .bus-stops>div{padding:7px 9px!important;margin:0!important}
+ #app.pc-dash .dep-row{padding:3px 0!important;gap:8px!important}
+ #app.pc-dash .dep-row:nth-of-type(3){display:none!important}
+ #app.pc-dash .dep-line{min-width:42px!important;font-size:13px!important;padding:4px 5px!important}
+ #app.pc-dash .dep-main{font-size:12.5px!important}
+ #app.pc-dash .dep-main small{display:none!important}
+ #app.pc-dash #dom-compact{flex:0 0 auto!important;padding:9px 11px!important}
+ #app.pc-dash #dom-compact h2{font-size:15px!important}
+ #app.pc-dash #dom-compact .dc-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin-top:7px!important}
+ #app.pc-dash #dom-compact button{min-height:42px!important;font-size:11.5px!important;padding:5px 6px!important;border-radius:11px!important}
+ #app.pc-dash #dom-compact button small{font-size:9.5px!important}
+ #app.pc-dash #hogar2{flex:0 0 auto!important;margin:0!important;padding:9px 11px!important;overflow:hidden!important}
+ #app.pc-dash #hogar2 h2{font-size:15px!important;margin:0 0 6px!important}
+ #app.pc-dash #hogar2 .hogar-sub{display:none!important}
+ #app.pc-dash #hogar2 .hogar-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ #app.pc-dash #hogar2 .hogar-col{min-width:0!important;padding:7px!important;border-radius:11px!important}
+ #app.pc-dash #hogar2 .hogar-col h3{font-size:11px!important;margin:0 0 4px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app.pc-dash #hogar2 .hogar-col ul{font-size:10.5px!important;line-height:1.3!important;padding-left:12px!important}
+ #app.pc-dash #hogar2 .hogar-col li:nth-child(n+3){display:none!important}
+ #app.pc-dash #hogar2 .hogar-col button{display:none!important}
+ #app.pc-dash #s1 #papier{display:none!important}
+ #app.pc-dash #pc-wifi-btn{display:none!important}
+}
+</style>
+<script>
+/* Domótica compacta en Inicio: Tapo, Archi y puerta en interruptores pequeños (ES5) */
+(function(){
+ var BASE="https://panel-casa.alinageorgia1993.workers.dev";
+ function setDash(){var s1=document.getElementById("s1"),app=document.getElementById("app");if(app)app.className=(app.className.replace(/\bpc-dash\b/g,"").trim())+((s1&&s1.className.indexOf("off")<0)?" pc-dash":"");}
+ function init(){
+  var s1=document.getElementById("s1");if(!s1||document.getElementById("dom-compact"))return;
+  var card=document.createElement("div");card.className="card";card.id="dom-compact";
+  card.innerHTML='<div class="dc-head"><h2>🔌 Domótica</h2><span class="dc-note" id="dc-note">Conectando…</span></div><div class="dc-grid" id="dc-grid"></div>';
+  var hogar=document.getElementById("hogar2");
+  if(hogar&&hogar.parentNode===s1)s1.insertBefore(card,hogar);else s1.appendChild(card);
+  var tabs=document.querySelectorAll("#tabs button"),i;
+  for(i=0;i<tabs.length;i++)tabs[i].addEventListener("click",function(){setTimeout(setDash,0);});
+  setDash();
+  var devices=[],configured=false,busy=false,loadError="",tapoDetail=null,msg="";
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function val(d,code){var a=(d&&d.status)||[],j;for(j=0;j<a.length;j++)if(a[j].code===code)return a[j].value;return undefined;}
+  function find(keys,used){var j,k,hay;for(j=0;j<devices.length;j++){if(used[j])continue;hay=((devices[j].name||"")+" "+(devices[j].category||"")).toLowerCase();for(k=0;k<keys.length;k++)if(hay.indexOf(keys[k])>-1){used[j]=true;return devices[j];}}return null;}
+  function btn(label,state,cls,dis,attrs){return '<button type="button" class="'+cls+'"'+(dis?' disabled':'')+' '+attrs+'><span class="dc-dot"></span>'+esc(label)+'<small>'+esc(state)+'</small></button>';}
+  function render(){
+   var used={},out="",j,d,cur,state;
+   for(j=0;j<4;j++){d=find(["tapo","p110"],used);cur=d?val(d,"switch"):undefined;
+    state=!configured?"Sin conectar":(!d?(tapoDetail?"Error Tapo":"Sin conectar"):(cur===true?"Encendido":(cur===false?"Apagado":"Tocar")));
+    out+=btn("Tapo "+(j+1),state,cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tapo")+'" data-code="switch"');
+   }
+   d=find(["lord archibald wc","arenero","litter","msp"],used);cur=d?val(d,"switch"):undefined;
+   out+=btn("Arenero Archi",!d?"Sin conectar":"Limpiar",cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="switch" data-confirm="¿Activar la limpieza del arenero de Archi ahora?"');
+   d=find(["comida lord archibald","comedero","feeder","cwwsq"],used);
+   out+=btn("Comida Archi",!d?"Sin conectar":"1 ración","",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="manual_feed" data-value="1" data-confirm="¿Dar una ración de comida a Archi ahora?"');
+   d=find(["puerta de la entrada","mcs","door","sensor puerta"],used);cur=d?val(d,"doorcontact_state"):undefined;
+   state=!d?"Sin conectar":(cur===true?"Abierta":(cur===false?"Cerrada":"Sin estado"));
+   out+=btn("Puerta",state,cur===true?"is-alert":(cur===false?"is-closed":""),true,'');
+   document.getElementById("dc-grid").innerHTML=out;
+   document.getElementById("dc-note").textContent=msg||loadError||(tapoDetail?"Tapo: "+tapoDetail:"");
+   document.getElementById("dc-note").title=document.getElementById("dc-note").textContent;
+  }
+  function detail(x){return x?((x.message||x.error||"error")+(x.code?" ("+x.code+")":"")):"";}
+  function load(){
+   fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
+   .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
+   .then(function(res){var d=res.body||{};configured=!!(res.ok&&d.status==="OK");devices=configured&&d.devices?d.devices:[];tapoDetail=d.tapo_error_detail?detail(d.tapo_error_detail):null;loadError="";if(!res.ok)loadError=d.error==="HOME_NETWORK_ONLY"?"Solo desde Wi-Fi de casa":("Error: "+(d.message||d.error||"sin respuesta"));render();})
+   .catch(function(){configured=false;devices=[];loadError="Sin respuesta";render();});
+  }
+  card.addEventListener("click",function(e){
+   var t=e.target;while(t&&t!==card&&t.tagName!=="BUTTON")t=t.parentNode;
+   if(!t||t.disabled||busy)return;var dev=t.getAttribute("data-dev"),code=t.getAttribute("data-code");if(!dev||!code)return;
+   var c=t.getAttribute("data-confirm");if(c&&!window.confirm(c))return;
+   var raw=t.getAttribute("data-value"),value,d=null,j;
+   if(raw)value=JSON.parse(raw);else{for(j=0;j<devices.length;j++)if(devices[j].id===dev)d=devices[j];value=!(val(d,code)===true);}
+   busy=true;msg="Enviando…";render();
+   fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({device_id:dev,source:t.getAttribute("data-source")||"",code:code,value:value})})
+   .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
+   .then(function(res){msg=res.ok&&res.body&&res.body.ok?"Hecho":("No se pudo: "+detail(res.body||{}));})
+   .catch(function(){msg="Sin respuesta";})
+   .then(function(){busy=false;render();setTimeout(load,2000);});
+  });
+  render();load();setInterval(function(){if(!busy)load();},60000);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
 </body>
 </html>
