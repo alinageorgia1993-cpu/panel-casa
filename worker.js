@@ -148,7 +148,40 @@ const homeScenes = (env) => {
 /* ===== Tapo (TP-Link cloud, API no oficial) =====
    Secretos en Cloudflare: TAPO_EMAIL + TAPO_PASSWORD. Nunca en el repo ni en chat.
    Solo se sirve con HOME_IPS definido (mismo candado que /api/home). */
-const tapoConfigured = (env) => !!(String(env.TAPO_EMAIL || "").trim() && String(env.TAPO_PASSWORD || "").trim());
+const tapoRelayConfigured = (env) => /^https:\/\//.test(String(env.TAPO_RELAY_URL || "").trim()) && String(env.TAPO_RELAY_SECRET || "").trim().length >= 16;
+const tapoConfigured = (env) => tapoRelayConfigured(env) || !!(String(env.TAPO_EMAIL || "").trim() && String(env.TAPO_PASSWORD || "").trim());
+/* Relay externo Tapo V2: la nube V2 usa CA privada de TP-Link y un Worker
+   recibe HTTP 526 al hablar con ella (sin opcion de CA propia ni de saltar
+   la verificacion). El relay (carpeta relay/, Node fuera de Cloudflare)
+   hace login/lista/passthrough V2; aqui solo se le llama con secreto. */
+const tapoRelayCall = async (env, path, body) => {
+  const base = String(env.TAPO_RELAY_URL || "").trim().replace(/\/$/, "");
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const upstream = await fetch(base + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + String(env.TAPO_RELAY_SECRET || "").trim() },
+      body: JSON.stringify(body || {}), signal: ctl.signal
+    });
+    const data = await upstream.json().catch(() => null);
+    if (!upstream.ok || !data) {
+      const err = new Error("TAPO_CLOUD_ERROR");
+      err.code = data && data.code != null ? Number(data.code) : null;
+      err.route = "relay-v2"; err.server = data && data.server || null;
+      err.httpStatus = upstream.status;
+      err.upstreamMessage = (data && data.message) || ("relay Tapo HTTP " + upstream.status);
+      throw err;
+    }
+    return data;
+  } catch (e) {
+    if (e && e.message === "TAPO_CLOUD_ERROR") throw e;
+    const err = new Error("TAPO_CLOUD_ERROR");
+    err.route = "relay-v2";
+    err.upstreamMessage = e && e.name === "AbortError" ? "relay Tapo tardó demasiado (¿despertando?)" : "no se pudo contactar con el relay Tapo";
+    throw err;
+  } finally { clearTimeout(timer); }
+};
 let tapoCache = { tokens: {}, v2: null, devices: null, devicesExpires: 0, terminalUUID: null, queue: Promise.resolve() };
 /* Serializa Tapo: logins/passthrough en paralelo invalidan tokens entre si. */
 const tapoSerial = (fn) => { const run = tapoCache.queue.then(fn, fn); tapoCache.queue = run.then(() => {}, () => {}); return run; };
@@ -185,6 +218,7 @@ const tapoErrorDetail = (e) => {
       (e && e.upstreamMessage ? String(e.upstreamMessage).slice(0, 160) : null) ||
       (e && e.message === "TAPO_AUTH_FAILED" ? "Tapo no devolvió sesión; revisa email, contraseña y verificación en dos pasos" : null) ||
       (e && e.message === "TAPO_BAD_SERVER" ? "TP-Link devolvió un servidor de dispositivo no válido" : null) ||
+      (Number(e && e.httpStatus) === 526 ? "la nube Tapo V2 usa CA privada y Cloudflare la rechaza (526): falta desplegar el relay Tapo (relay/) y poner TAPO_RELAY_URL/TAPO_RELAY_SECRET" : null) ||
       "error de la nube de TP-Link"
   };
 };
@@ -464,6 +498,12 @@ const tapoListFromBase = async (env, base) => {
 };
 const tapoListRaw = async (env) => {
   if (tapoCache.devices && Date.now() < tapoCache.devicesExpires) return tapoCache.devices;
+  if (tapoRelayConfigured(env)) {
+    const data = await tapoRelayCall(env, "/devices", {});
+    const plugs = (Array.isArray(data.devices) ? data.devices : []).filter(d => d && tapoIsPlug(d)).slice(0, 12);
+    if (plugs.length) { tapoCache.devices = plugs; tapoCache.devicesExpires = Date.now() + 60 * 1000; }
+    return plugs;
+  }
   /* Ruta principal: nube Tapo V2 (la de la app). Si falla por red/TLS o
      lista vacia, se cae a la V1; credenciales/MFA/bloqueo no se reintentan. */
   let v2Error = null;
@@ -538,6 +578,11 @@ const tapoPassthroughV1 = async (env, device, request) => {
   }
 };
 const tapoPassthrough = async (env, device, request) => {
+  if (tapoRelayConfigured(env)) {
+    const data = await tapoRelayCall(env, "/passthrough",
+      { deviceId: device.deviceId, appServerUrl: device.appServerUrl || device._regional || null, request });
+    return data.result;
+  }
   /* Primero la ruta de la lista (V2 si vino de ahi); si esa ruta dice
      -20571, probar la otra nube antes de darlo por offline: el mismo
      dispositivo puede estar registrado en ambas con distinto alcance. */

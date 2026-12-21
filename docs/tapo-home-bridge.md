@@ -14,3 +14,10 @@ Opciones, en orden:
    con token; las credenciales Tapo quedan en casa, no en Cloudflare.
    El iPad de pared no sirve como puente: iOS no deja un servidor en segundo
    plano permanente.
+
+## Actualización 2026-12-21: relay cloud (sin hardware en casa)
+Confirmado: los dispositivos funcionan en la app sin Wi-Fi, pero la nube
+Tapo V2 usa CA privada de TP-Link y Cloudflare Workers devuelve HTTP 526
+sin forma de confiar en esa CA. La vía es el relay Node de `relay/`
+(despliegue gratuito en Render/Vercel o equipo en casa) + secretos
+`TAPO_RELAY_URL`/`TAPO_RELAY_SECRET` en Cloudflare. Ver `relay/README.md`.
