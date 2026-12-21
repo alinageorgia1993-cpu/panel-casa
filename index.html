@@ -607,6 +607,16 @@ html,body{width:100%;height:100%;overflow:hidden}
 .src-tag{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:8px;font-size:8px;font-weight:700;letter-spacing:.09em;vertical-align:2px;border:1px solid rgba(255,235,222,.3)}
 .src-live{color:#d3f5da;background:rgba(120,190,140,.22)}
 .src-sch{color:#ffe3bf;background:rgba(240,170,110,.22)}
+
+/* Mejoras pared iPad: lectura a distancia + hoy en casa */
+#hoy{position:fixed;left:14px;right:14px;bottom:68px;z-index:15;background:#1d2a3a;border:1px solid #2c425c;border-radius:16px;padding:12px 18px;font-size:21px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+#hoy b{color:var(--acc);margin-right:14px;white-space:nowrap}
+#hoy span{-webkit-flex:1;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hoy button{border:0;background:#26364a;color:#dce9f8;border-radius:10px;padding:9px 14px;font-size:16px;font-family:inherit}
+body.distancia #time{font-size:150px}body.distancia #date{font-size:34px}body.distancia #temp{font-size:64px}
+body.distancia .agenda-event-title{font-size:19px}body.distancia .dep-min{font-size:30px}body.distancia .dep-destination{font-size:21px}
+body.distancia #hoy{font-size:27px;padding:16px 20px}
+@media(max-width:760px){#hoy{font-size:16px;left:8px;right:8px;bottom:64px}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
@@ -941,6 +951,185 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
     <div class="card home-shell">
       <div class="home-head"><h2>🏡 Mi casa</h2><span id="home-msg"></span></div>
       <div id="home-body"><div class="home-empty">Cargando dispositivos…</div></div>
+<!-- Panel Casa · Domótica: pegar antes de 
+<style>
+/* PANEL_CASA_RESPONSIVE_20261221: móvil primero sin romper iPad pared */
+img,iframe{max-width:100%}
+@media(min-width:1400px){#app{max-width:1400px;margin:0 auto}}
+@media(max-width:768px){
+ html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100%}
+ #app{height:auto!important;min-height:100vh;min-height:100dvh;overflow:visible!important;padding:58px 10px 86px!important}
+ .glass-topbar{left:10px!important;right:10px!important;top:8px!important}
+ #tabs{left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;width:auto!important;height:64px!important;display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:row!important;flex-direction:row!important;padding:6px!important;z-index:9999!important}
+ #tabs button{-webkit-flex:1;flex:1;min-height:52px!important;height:52px!important;font-size:14px!important}
+ .screen,#s1,#s2,#s3,#s4{overflow:visible!important;min-height:0!important}
+ #s1 .row.top,#s1 .row.mid,#s2 .row{-webkit-flex-direction:column!important;flex-direction:column!important;height:auto!important;max-height:none!important;overflow:visible!important;gap:10px!important}
+ #s1 .clockbox,#s1 .side,#s1 .bus,#pc-side-stack,#s2 .shop,#s2 .tm{width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;max-height:none!important;-webkit-flex:none!important;flex:none!important}
+ #s1 .clockbox{min-height:118px!important;padding:14px 16px!important}
+ #s1 #time{font-size:58px!important;line-height:64px!important}
+ #s1 #date{position:static!important;text-align:left!important;font-size:16px!important;margin-top:2px!important}
+ #s1 #tarif{position:static!important;display:inline-block!important;margin-top:8px!important}
+ #s1 .side{min-height:104px!important;padding:14px 16px!important}
+ #s1 #temp{font-size:38px!important}
+ #s1 .bus{overflow:visible!important;padding:14px!important}
+ #s1 .hermes-big{font-size:30px!important;line-height:34px!important}
+ #s1 .hermes-next-label{position:static!important;text-align:left!important;margin-top:8px!important}
+ #s1 .hermes-next{position:static!important;text-align:left!important;font-size:20px!important}
+ #s1 .bus-meta{position:static!important;max-width:100%!important;text-align:left!important;white-space:normal!important;margin-top:6px!important}
+ #pc-side-stack>.cal{min-height:220px!important;overflow:visible!important}
+ #pc-side-stack>#papier{min-height:64px!important}
+ .agenda-event-title{font-size:15px!important}.agenda-event-meta{font-size:12px!important}
+ #hoy{left:10px!important;right:10px!important;bottom:82px!important;font-size:16px!important;padding:12px 14px!important}
+ #hoy button{min-height:48px;min-width:96px}
+ #pc-tools{left:10px!important;right:10px!important;bottom:150px!important;display:-webkit-flex;display:flex;gap:8px}
+ #pc-tools button{-webkit-flex:1;flex:1;min-height:56px;margin:0!important;font-size:16px!important}
+ #pc-fresh{top:58px!important;right:14px!important}
+ #pc-check{padding:22px 16px!important;overflow:auto}
+ #pc-check h2{font-size:32px!important}
+ #pc-check label{font-size:21px!important;padding:16px!important;min-height:60px}
+ #pc-check button{min-height:56px;width:100%}
+ #domotica{margin:14px 0 0!important;padding:14px!important}
+ #domotica button{display:block!important;width:100%!important;min-width:0!important;min-height:64px!important;margin:0 0 10px!important;font-size:18px!important}
+ #s4 .home-card{width:calc(100% - 10px)!important}
+ #s4 .home-btn{min-height:56px!important}
+ .it{width:33.33%!important}
+ .tb button,.clr{min-height:56px!important;min-width:76px}
+ .task-create{display:block!important}
+ .task-create input,.task-create select,.task-create button{display:block!important;width:100%!important;min-height:52px!important;margin:0 0 9px!important;font-size:16px!important}
+ #pc-wifi-btn{top:auto!important;bottom:82px!important;right:12px!important;min-height:52px!important}
+}
+@media(max-width:420px){#s1 #time{font-size:50px!important}.it{width:50%!important}#tabs button{font-size:12px!important}}
+</style>
+</body> en index.html. ES5 / iPad Air 1.
+     Sin secretos: usa los endpoints existentes del Worker (/api/home, /api/home/command, /api/tapo/monthly).
+     Si faltan credenciales Tuya/Tapo en Cloudflare, los botones se muestran deshabilitados como «Sin conectar». -->
+<style>
+#domotica{margin:12px;padding:14px;border-radius:18px;background:rgba(255,244,230,.92);color:#3b2a20;font-family:-apple-system,Helvetica,Arial,sans-serif}
+#domotica h2{margin:0 0 4px;font-size:26px}
+#domotica .dom-note{font-size:15px;opacity:.75;margin-bottom:10px}
+#domotica h3{margin:14px 0 8px;font-size:19px}
+#domotica .dom-grid{display:block}
+#domotica button{display:inline-block;min-width:150px;min-height:64px;margin:0 8px 8px 0;padding:10px 14px;border:0;border-radius:14px;background:#7a4a2b;color:#fff;font-size:18px;line-height:1.2;vertical-align:top}
+#domotica button small{display:block;font-size:13px;opacity:.85;margin-top:3px}
+#domotica button.is-on{background:#2e7d4f}
+#domotica button[disabled]{background:#b8a89a;color:#fff;opacity:.75}
+#domotica .dom-status{font-size:15px;margin-top:6px}
+</style>
+<section id="domotica" aria-label="Domótica">
+  <h2>Domótica</h2>
+  <div class="dom-note" id="dom-note">Conectando con tus dispositivos…</div>
+  <div id="dom-groups"></div>
+  <div class="dom-status" id="dom-status"></div>
+</section>
+<script>
+(function(){
+  var BASE="https://panel-casa.alinageorgia1993.workers.dev";
+  var GROUPS=[
+    {title:"Enchufes Tapo",items:[
+      {label:"Tapo P110 · 1",hint:"Enchufe con medición",match:["tapo","p110"],code:"switch"},
+      {label:"Tapo P110 · 2",hint:"Enchufe con medición",match:["tapo","p110"],code:"switch"},
+      {label:"Tapo P110 · 3",hint:"Enchufe con medición",match:["tapo","p110"],code:"switch"},
+      {label:"Tapo P110 · 4",hint:"Enchufe con medición",match:["tapo","p110"],code:"switch"}]},
+    {title:"Robot Lefant",items:[
+      {label:"Lefant M1",hint:"Iniciar / parar aspirado",match:["lefant","robot"],code:"switch_go"},
+      {label:"Lefant M1 · Base",hint:"Volver a cargar",match:["lefant","robot"],code:"charge_go"}]},
+    {title:"Archi",items:[
+      {label:"Arenero",hint:"Limpieza / estado",match:["arenero","litter","msp"],code:"switch"},
+      {label:"Comedero",hint:"Dar 1 ración",match:["comedero","feeder","cwwsq"],code:"manual_feed",value:1,confirm:"¿Dar una ración de comida a Archi ahora?"}]},
+    {title:"Cortinas",items:[
+      {label:"Cortinas · Abrir",hint:"",match:["cortina","curtain","cl"],code:"control",value:"open"},
+      {label:"Cortinas · Parar",hint:"",match:["cortina","curtain","cl"],code:"control",value:"stop"},
+      {label:"Cortinas · Cerrar",hint:"",match:["cortina","curtain","cl"],code:"control",value:"close"}]},
+    {title:"Luces",items:[
+      {label:"Luces",hint:"Encender / apagar",match:["luz","light","dj"],code:"switch_led"}]},
+    {title:"TV y cámaras",items:[
+      {label:"TV Hisense 75\"",hint:"VIDAA · sin API en el panel",match:["hisense","vidaa"],code:null},
+      {label:"Tapo C200",hint:"Cámara · estado en app Tapo",match:["c200"],code:null},
+      {label:"Blink Mini",hint:"Cámara · estado en app Blink",match:["blink"],code:null}]}
+  ];
+  var devices=[],configured=false,busy=false;
+  function el(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function val(d,code){var a=d.status||[],i;for(i=0;i<a.length;i++){if(a[i].code===code)return a[i].value;}return undefined;}
+  function findDevice(item,used){
+    var i,j,d,hay;
+    for(i=0;i<devices.length;i++){
+      if(used[i])continue;
+      d=devices[i];hay=((d.name||"")+" "+(d.category||"")).toLowerCase();
+      for(j=0;j<item.match.length;j++){if(hay.indexOf(item.match[j])>-1){used[i]=true;return d;}}
+    }
+    return null;
+  }
+  function render(){
+    var used={},out="",g,i,item,d,cur,disabled,hint;
+    for(g=0;g<GROUPS.length;g++){
+      out+="<h3>"+esc(GROUPS[g].title)+"</h3><div class=\"dom-grid\">";
+      for(i=0;i<GROUPS[g].items.length;i++){
+        item=GROUPS[g].items[i];d=item.code?findDevice(item,used):null;
+        cur=d?val(d,item.code):undefined;
+        disabled=!configured||!d||!d.online||busy;
+        hint=item.hint;
+        if(!configured)hint="Sin conectar · falta configurar Tuya/Tapo";
+        else if(!d)hint="Sin conectar · no aparece en la API";
+        else if(!d.online)hint="Sin conexión · revisa Casa-iot";
+        else if(cur===true)hint="Encendido · toca para apagar";
+        else if(cur===false)hint="Apagado · toca para encender";
+        out+="<button type=\"button\""+(cur===true?" class=\"is-on\"":"")+(disabled?" disabled":"")+
+          " data-dev=\""+esc(d?d.id:"")+"\" data-code=\""+esc(item.code||"")+"\" data-value=\""+esc(item.value===undefined?"":JSON.stringify(item.value))+"\" data-confirm=\""+esc(item.confirm||"")+"\">"+
+          esc(d&&d.name?d.name:item.label)+"<small>"+esc(hint)+"</small></button>";
+      }
+      out+="</div>";
+    }
+    el("dom-groups").innerHTML=out;
+    el("dom-note").textContent=configured?
+      "Botones en vivo vía Worker. Lo que salga «Sin conectar» aún no está en la API o en Casa-iot.":
+      "Sin conectar todavía: faltan las credenciales Tuya/Tapo en Cloudflare. Los botones quedan visibles pero deshabilitados.";
+  }
+  function load(){
+    fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      configured=!!(d&&d.status==="OK");
+      devices=configured&&d.devices?d.devices:[];
+      render();
+    })
+    .catch(function(){configured=false;devices=[];render();});
+  }
+  function onClick(e){
+    var t=e.target;
+    while(t&&t!==this&&t.tagName!=="BUTTON")t=t.parentNode;
+    if(!t||t.disabled||busy)return;
+    var code=t.getAttribute("data-code"),dev=t.getAttribute("data-dev");
+    if(!code||!dev)return;
+    var confirmText=t.getAttribute("data-confirm");
+    if(confirmText&&!window.confirm(confirmText))return;
+    var raw=t.getAttribute("data-value"),value;
+    if(raw){try{value=JSON.parse(raw);}catch(err){return;}}
+    else{
+      /* Interruptor: invertir el estado actual conocido */
+      var i,d=null;
+      for(i=0;i<devices.length;i++){if(devices[i].id===dev)d=devices[i];}
+      value=d?!(val(d,code)===true):true;
+    }
+    busy=true;el("dom-status").textContent="Enviando…";render();
+    fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({device_id:dev,code:code,value:value})})
+    .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
+    .then(function(res){el("dom-status").textContent=res.ok&&res.body&&res.body.ok?"Hecho.":"No se pudo enviar la orden.";})
+    .catch(function(){el("dom-status").textContent="No se pudo enviar la orden.";})
+    .then(function(){busy=false;render();setTimeout(load,2500);});
+  }
+  function init(){
+    var box=el("domotica");
+    if(!box)return;
+    box.addEventListener("click",onClick);
+    render();load();
+    setInterval(function(){if(!busy)load();},60000);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
     </div>
   </div>
   <div id="tabs"><button class="on" data-s="s1">🏠 Inicio</button><button data-s="s2">🛒 Cocina</button><button data-s="s3">✓ Tasks</button><button data-s="s4" id="tab-home" style="display:none">🏡 Mi casa</button></div>
@@ -1576,6 +1765,85 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     setInterval(function(){if(!busy)load();},60000);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
+<script>
+(function(){
+ var items=["Registrar el chip de Archi a tu nombre","Imprimir fotos del moodboard 2027 cuando vayas a la oficina","Archi: confirmar variante N&D antes de pedir comida","Subir el burro de ropa de Paola del storage"];
+ var i=0,bar=document.createElement("div");bar.id="hoy";
+ bar.innerHTML="<b>Hoy en casa</b><span></span><button type=\"button\">Distancia</button>";
+ document.body.appendChild(bar);
+ var span=bar.getElementsByTagName("span")[0];
+ function show(){span.textContent=items[i%items.length];i++;}
+ show();setInterval(show,20000);
+ bar.getElementsByTagName("button")[0].onclick=function(){
+   document.body.className=document.body.className.indexOf("distancia")>-1?document.body.className.replace(" distancia",""):document.body.className+" distancia";
+ };
+ /* anti burn-in: desplaza 2px cada 10 min */
+ var shifts=[[0,0],[2,0],[2,2],[0,2]],k=0;
+ setInterval(function(){k=(k+1)%4;var app=document.getElementById("app");if(app)app.style.webkitTransform="translate("+shifts[k][0]+"px,"+shifts[k][1]+"px)";},600000);
+})();
+</script>
+<style>
+#pc-tools{position:fixed;left:14px;bottom:74px;z-index:9000}
+#pc-tools button{border:0;border-radius:16px;padding:12px 16px;margin-right:8px;background:#26364a;color:#e5eaf0;font:600 17px Arial}
+#pc-fresh{position:fixed;right:16px;top:12px;z-index:9000;font:600 13px Arial;color:#8d98a8}
+#pc-fresh i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3fb950;margin-right:6px}
+#pc-fresh.stale i{background:#f0883e}
+#pc-check{position:fixed;inset:0;z-index:9500;background:rgba(10,14,19,.96);display:none;padding:36px;font-family:Arial;color:#f0f3f8}
+#pc-check h2{font-size:42px;color:#f0f3f8;margin:0 0 18px}
+#pc-check label{display:block;font-size:30px;padding:16px 18px;margin:10px 0;background:#18202b;border-radius:16px}
+#pc-check input{width:30px;height:30px;margin-right:16px;vertical-align:middle}
+#pc-check button{border:0;border-radius:16px;padding:14px 22px;background:#58a6ff;color:#0d1117;font:700 20px Arial;margin-top:14px}
+#pc-progress{font-size:22px;color:#8d98a8}
+</style>
+<div id="pc-fresh"><i></i><span>En vivo</span></div>
+<div id="pc-tools"><button type="button" id="pc-salgo">Salgo de casa</button><button type="button" id="pc-cierre">Cierre de casa</button></div>
+<div id="pc-check"><h2 id="pc-check-title"></h2><div id="pc-progress"></div><div id="pc-check-list"></div><button type="button" id="pc-check-close">Cerrar</button></div>
+<script>
+(function(){
+ var LISTS={
+  salgo:{title:"Salir de casa",items:["Llaves y bolso","Ventanas cerradas","Basura si toca","Archi: agua y comida","Paraguas o abrigo según el clima"]},
+  cierre:{title:"Cierre de casa",items:["Cocina despejada","Salón reset","Ropa de mañana lista","Móvil cargando","Archi: agua y comida"]}
+ };
+ function el(id){return document.getElementById(id);}
+ function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+ function state(key){try{return JSON.parse(localStorage.getItem("pc-"+key+"-"+today())||"[]");}catch(e){return[];}}
+ function save(key,v){try{localStorage.setItem("pc-"+key+"-"+today(),JSON.stringify(v));}catch(e){}}
+ function open(key){
+  var cfg=LISTS[key],done=state(key),list=el("pc-check-list");
+  el("pc-check-title").textContent=cfg.title;list.innerHTML="";
+  function progress(){var n=0,i;for(i=0;i<done.length;i++)if(done[i])n++;el("pc-progress").textContent=n+" de "+cfg.items.length+" hecho";}
+  cfg.items.forEach(function(text,i){
+   var lab=document.createElement("label"),box=document.createElement("input");
+   box.type="checkbox";box.checked=!!done[i];
+   box.onchange=function(){done[i]=box.checked;save(key,done);progress();};
+   lab.appendChild(box);lab.appendChild(document.createTextNode(text));list.appendChild(lab);
+  });
+  progress();el("pc-check").style.display="block";
+ }
+ el("pc-salgo").onclick=function(){open("salgo");};
+ el("pc-cierre").onclick=function(){open("cierre");};
+ el("pc-check-close").onclick=function(){el("pc-check").style.display="none";};
+ /* Cierre nocturno automático 21:30, una vez al día */
+ setInterval(function(){
+  var d=new Date(),flag="pc-cierre-auto-"+today();
+  if(d.getHours()===21&&d.getMinutes()===30&&!localStorage.getItem(flag)){
+   try{localStorage.setItem(flag,"1");}catch(e){}
+   open("cierre");
+  }
+ },60000);
+ /* Frescura: si la pestaña lleva >5 min sin tocarse y sin red, avisa */
+ var last=Date.now();
+ function fresh(){
+  var mins=Math.floor((Date.now()-last)/60000),box=el("pc-fresh");
+  if(!navigator.onLine){box.className="stale";box.getElementsByTagName("span")[0].textContent="Sin conexión · último estado conocido";}
+  else{box.className="";box.getElementsByTagName("span")[0].textContent="En vivo";}
+ }
+ setInterval(fresh,30000);fresh();
+ /* Recarga silenciosa 03:30 para recoger despliegues y limpiar memoria */
+ setInterval(function(){var d=new Date();if(d.getHours()===3&&d.getMinutes()===30)location.reload();},60000);
 })();
 </script>
 </body>
