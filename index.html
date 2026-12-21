@@ -1059,7 +1059,7 @@ img,iframe{max-width:100%}
       {label:"Tapo C200",hint:"Cámara · estado en app Tapo",match:["c200"],code:null},
       {label:"Blink Mini",hint:"Cámara · estado en app Blink",match:["blink"],code:null}]}
   ];
-  var devices=[],configured=false,busy=false;
+  var devices=[],configured=false,busy=false,loadError="",tapoDetail=null;
   function el(id){return document.getElementById(id);}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function val(d,code){var a=d.status||[],i;for(i=0;i<a.length;i++){if(a[i].code===code)return a[i].value;}return undefined;}
@@ -1079,11 +1079,14 @@ img,iframe{max-width:100%}
       for(i=0;i<GROUPS[g].items.length;i++){
         item=GROUPS[g].items[i];d=item.code?findDevice(item,used):null;
         cur=d?val(d,item.code):undefined;
-        disabled=!configured||!d||!d.online||busy;
+        disabled=!configured||!d||busy;
         hint=item.hint;
-        if(!configured)hint="Sin conectar · faltan secretos Tapo/Tuya en Cloudflare";
+        if(loadError)hint=loadError;
+        else if(!configured)hint="Sin conectar · faltan secretos Tapo/Tuya en Cloudflare";
+        else if(!d&&tapoDetail)hint="Error Tapo: "+tapoDetail;
         else if(!d)hint="Sin conectar · no aparece en la API";
-        else if(!d.online)hint="Sin conexión · revisa Casa-iot";
+        else if(d.error&&d.error.message)hint="Error Tapo: "+d.error.message+(d.error.code?" ("+d.error.code+")":"")+" · toca para probar";
+        else if(!d.online)hint="La nube lo marca sin conexión · toca para probar";
         else if(cur===true)hint="Encendido · toca para apagar";
         else if(cur===false)hint="Apagado · toca para encender";
         if(d&&d.energy&&(d.energy.power_w!=null||d.energy.month_kwh!=null))hint+=" · "+(d.energy.power_w!=null?d.energy.power_w+" W":"")+(d.energy.month_kwh!=null?" · "+d.energy.month_kwh+" kWh este mes":"");
@@ -1094,19 +1097,24 @@ img,iframe{max-width:100%}
       out+="</div>";
     }
     el("dom-groups").innerHTML=out;
-    el("dom-note").textContent=configured?
-      "Botones en vivo vía Worker. Lo que salga «Sin conectar» aún no está en la API o en Casa-iot.":
-      "Sin conectar todavía: faltan TAPO_EMAIL, TAPO_PASSWORD y HOME_IPS en Cloudflare. Los botones quedan visibles pero deshabilitados.";
+    el("dom-note").textContent=loadError?loadError:(configured?
+      (tapoDetail?"Error Tapo: "+tapoDetail:"Botones en vivo vía Worker. Lo que salga «Sin conectar» aún no está en la API o en Casa-iot."):
+      "Sin conectar todavía: faltan TAPO_EMAIL, TAPO_PASSWORD y HOME_IPS en Cloudflare. Los botones quedan visibles pero deshabilitados.");
   }
+  function detailText(x){return x?((x.message||x.error||"error Tapo")+(x.code?" ("+x.code+")":"")):"";}
   function load(){
     fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
-    .then(function(r){return r.json();})
-    .then(function(d){
-      configured=!!(d&&d.status==="OK");
+    .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
+    .then(function(res){
+      var d=res.body||{};
+      configured=!!(res.ok&&d.status==="OK");
       devices=configured&&d.devices?d.devices:[];
+      tapoDetail=d.tapo_error_detail?detailText(d.tapo_error_detail):null;
+      loadError="";
+      if(!res.ok)loadError=d.error==="HOME_NETWORK_ONLY"?"Bloqueado: tu IP no coincide con HOME_IPS. Abre el panel desde el Wi-Fi de casa.":("Error del panel: "+(d.message||d.error||"sin respuesta"));
       render();
     })
-    .catch(function(){configured=false;devices=[];render();});
+    .catch(function(){configured=false;devices=[];loadError="Sin respuesta del panel. Revisa tu conexión.";render();});
   }
   function onClick(e){
     var t=e.target;
@@ -1128,8 +1136,8 @@ img,iframe{max-width:100%}
     fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
       body:JSON.stringify({device_id:dev,source:t.getAttribute("data-source")||"",code:code,value:value})})
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
-    .then(function(res){el("dom-status").textContent=res.ok&&res.body&&res.body.ok?"Hecho.":"No se pudo enviar la orden.";})
-    .catch(function(){el("dom-status").textContent="No se pudo enviar la orden.";})
+    .then(function(res){el("dom-status").textContent=res.ok&&res.body&&res.body.ok?"Hecho.":("No se pudo: "+detailText(res.body||{}));})
+    .catch(function(){el("dom-status").textContent="No se pudo enviar la orden: sin respuesta del panel.";})
     .then(function(){busy=false;render();setTimeout(load,2500);});
   }
   function init(){
@@ -2119,35 +2127,38 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   var mid=s1.querySelector(".row.mid");
   if(mid&&mid.nextSibling)s1.insertBefore(card,mid.nextSibling);else s1.appendChild(card);
   document.getElementById("tq-open").onclick=function(){var t=document.getElementById("tab-home");if(t)t.click();};
-  var devices=[],configured=false,busy=false;
+  var devices=[],configured=false,busy=false,loadError="",tapoDetail=null,commandMsg="";
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function val(d){var a=d.status||[],i;for(i=0;i<a.length;i++){if(a[i].code==="switch")return a[i].value;}return undefined;}
   function tapos(){var out=[],i,hay;for(i=0;i<devices.length;i++){hay=((devices[i].name||"")+" "+(devices[i].category||"")).toLowerCase();if(hay.indexOf("tapo")>-1||hay.indexOf("p110")>-1)out.push(devices[i]);}return out;}
   function render(){
    var list=tapos(),out="",i,d,cur,dis,hint;
    for(i=0;i<4;i++){
-    d=list[i]||null;cur=d?val(d):undefined;dis=!configured||!d||!d.online||busy;
-    hint=!configured?"Sin conectar \u00b7 faltan secretos Tapo en Cloudflare":(!d?"Sin conectar \u00b7 no aparece en la API":(!d.online?"Sin conexi\u00f3n \u00b7 revisa Casa-iot":(cur===true?"Encendido \u00b7 toca para apagar":"Apagado \u00b7 toca para encender")));
+    d=list[i]||null;cur=d?val(d):undefined;dis=!configured||!d||busy;
+    hint=loadError?loadError:(!configured?"Sin conectar \u00b7 faltan secretos Tapo en Cloudflare":(!d&&tapoDetail?"Error Tapo: "+tapoDetail:(!d?"Sin conectar \u00b7 no aparece en la API":(d.error&&d.error.message?"Error Tapo: "+d.error.message+(d.error.code?" ("+d.error.code+")":"")+" \u00b7 toca para probar":(!d.online?"La nube lo marca sin conexi\u00f3n \u00b7 toca para probar":(cur===true?"Encendido \u00b7 toca para apagar":"Apagado \u00b7 toca para encender"))))));
     if(d&&d.energy&&(d.energy.power_w!=null||d.energy.month_kwh!=null))hint+=" \u00b7 "+(d.energy.power_w!=null?d.energy.power_w+" W":"")+(d.energy.month_kwh!=null?" \u00b7 "+d.energy.month_kwh+" kWh este mes":"");
     out+='<button type="button"'+(cur===true?' class="is-on"':'')+(dis?' disabled':'')+' data-i="'+i+'">'+esc(d&&d.name?d.name:"Tapo P110 \u00b7 "+(i+1))+'<small>'+esc(hint)+'</small></button>';
    }
    document.getElementById("tq-grid").innerHTML=out;
-   document.getElementById("tq-note").textContent=configured?"Enchufes Tapo en vivo. El resto de dispositivos est\u00e1 en Mi casa.":"Sin conectar todav\u00eda: faltan TAPO_EMAIL, TAPO_PASSWORD y HOME_IPS en Cloudflare. Los botones quedan visibles pero deshabilitados.";
+   document.getElementById("tq-note").textContent=commandMsg||loadError||(configured?(tapoDetail?"Error Tapo: "+tapoDetail:"Enchufes Tapo en vivo. El resto de dispositivos est\u00e1 en Mi casa."):"Sin conectar todav\u00eda: faltan TAPO_EMAIL, TAPO_PASSWORD y HOME_IPS en Cloudflare. Los botones quedan visibles pero deshabilitados.");
   }
+  function detailText(x){return x?((x.message||x.error||"error Tapo")+(x.code?" ("+x.code+")":"")):"";}
   function load(){
    fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
-   .then(function(r){return r.json();})
-   .then(function(d){configured=!!(d&&d.status==="OK");devices=configured&&d.devices?d.devices:[];render();})
-   .catch(function(){configured=false;devices=[];render();});
+   .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
+   .then(function(res){var d=res.body||{};configured=!!(res.ok&&d.status==="OK");devices=configured&&d.devices?d.devices:[];tapoDetail=d.tapo_error_detail?detailText(d.tapo_error_detail):null;loadError="";if(!res.ok)loadError=d.error==="HOME_NETWORK_ONLY"?"Bloqueado: tu IP no coincide con HOME_IPS. Abre el panel desde el Wi-Fi de casa.":("Error del panel: "+(d.message||d.error||"sin respuesta"));render();})
+   .catch(function(){configured=false;devices=[];loadError="Sin respuesta del panel. Revisa tu conexi\u00f3n.";render();});
   }
   card.addEventListener("click",function(e){
    var t=e.target;while(t&&t!==card&&t.tagName!=="BUTTON")t=t.parentNode;
    if(!t||t.disabled||busy||!t.getAttribute("data-i"))return;
    var d=tapos()[+t.getAttribute("data-i")];if(!d)return;
-   busy=true;render();
+   busy=true;commandMsg="Enviando orden a "+(d.name||"Tapo")+"\u2026";render();
    fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({device_id:d.id,source:d.source||"tapo",code:"switch",value:!(val(d)===true)})})
-   .catch(function(){})
-   .then(function(){busy=false;setTimeout(load,2000);});
+   .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
+   .then(function(res){commandMsg=res.ok&&res.body&&res.body.ok?"Hecho.":("No se pudo: "+detailText(res.body||{}));})
+   .catch(function(){commandMsg="No se pudo enviar la orden: sin respuesta del panel.";})
+   .then(function(){busy=false;render();setTimeout(load,2000);});
   });
   render();load();setInterval(function(){if(!busy)load();},60000);
  }

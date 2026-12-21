@@ -80,7 +80,46 @@ const validateTasksIdentity = async (request, env) => {
 /* ===== PANEL CASA: acceso solo desde casa + Mi casa (Smart Life / escenas) ===== */
 const clientIp = (request) => String(request.headers.get("CF-Connecting-IP") || "").trim().toLowerCase();
 const homeIpList = (env) => String(env.HOME_IPS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
-const isHomeIp = (ip, list) => !!ip && list.some(rule => rule.endsWith("*") ? ip.startsWith(rule.slice(0, -1)) : ip === rule);
+const expandIpv6 = (ip) => {
+  let value = String(ip || "").toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
+  if (value.indexOf("::ffff:") === 0 && value.indexOf(".") > -1) return value.slice(7);
+  if (value.indexOf(":") < 0) return value;
+  const halves = value.split("::");
+  if (halves.length > 2) return value;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - left.length - right.length;
+  if (missing < 0) return value;
+  return left.concat(Array(missing).fill("0"), right).map(part => part.padStart(4, "0")).join(":");
+};
+const isHomeIp = (ip, list) => {
+  if (!ip) return false;
+  const client = expandIpv6(ip);
+  return list.some((rule) => {
+    if (rule.endsWith("*")) return ip.startsWith(rule.slice(0, -1)) || client.startsWith(expandIpv6(rule.slice(0, -1)));
+    const slash = rule.lastIndexOf("/");
+    if (slash > 0 && /^\d+$/.test(rule.slice(slash + 1))) {
+      const network = expandIpv6(rule.slice(0, slash));
+      const bits = Number(rule.slice(slash + 1));
+      if (network.indexOf(":") > -1 && client.indexOf(":") > -1) {
+        const groups = Math.min(8, Math.floor(bits / 16));
+        return client.split(":").slice(0, groups).join(":") === network.split(":").slice(0, groups).join(":");
+      }
+      if (network.indexOf(".") > -1 && client.indexOf(".") > -1 && bits >= 0 && bits <= 32) {
+        const toInt = (v) => v.split(".").reduce((n, p) => ((n << 8) + Number(p)) >>> 0, 0);
+        const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+        return (toInt(client) & mask) === (toInt(network) & mask);
+      }
+      return false;
+    }
+    const expected = expandIpv6(rule);
+    if (client === expected) return true;
+    /* IPv6 de casa: cada aparato y cada rotación de privacidad cambia la
+       segunda mitad; la red doméstica es el prefijo /64. */
+    return client.indexOf(":") > -1 && expected.indexOf(":") > -1 &&
+      client.split(":").slice(0, 4).join(":") === expected.split(":").slice(0, 4).join(":");
+  });
+};
 const hexOf = (buffer) => Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, "0")).join("");
 const sha256Hex = async (text) => hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
 const hmacHexUpper = async (secret, text) => {
@@ -128,66 +167,181 @@ const homeScenes = (env) => {
 /* ===== Tapo (TP-Link cloud, API no oficial) =====
    Secretos en Cloudflare: TAPO_EMAIL + TAPO_PASSWORD. Nunca en el repo ni en chat.
    Solo se sirve con HOME_IPS definido (mismo candado que /api/home). */
-const tapoConfigured = (env) => !!(env.TAPO_EMAIL && env.TAPO_PASSWORD);
-let tapoCache = { token: null, expires: 0, devices: null, devicesExpires: 0 };
-const tapoBase = (env) => String(env.TAPO_CLOUD_URL || "https://eu-wap.tplinkcloud.com/").replace(/\/?$/, "/");
-const tapoFetchJson = async (url, body) => {
+const tapoConfigured = (env) => !!(String(env.TAPO_EMAIL || "").trim() && String(env.TAPO_PASSWORD || "").trim());
+let tapoCache = { token: null, base: null, expires: 0, devices: null, devicesExpires: 0, terminalUUID: null };
+const tapoBases = (env) => {
+  const configured = String(env.TAPO_CLOUD_URL || "").trim();
+  const bases = configured ? [configured] : [
+    "https://eu-wap.tplinkcloud.com/",
+    "https://wap.tplinkcloud.com/",
+    "https://use1-wap.tplinkcloud.com/",
+    "https://aps1-wap.tplinkcloud.com/"
+  ];
+  return bases.map(v => v.replace(/\/?$/, "/")).filter((v, i, a) => a.indexOf(v) === i);
+};
+const TAPO_ERROR_MESSAGES = {
+  "-20104": "TP-Link rechazó la petición (parámetro no válido)",
+  "-20571": "TP-Link marca el enchufe sin conexión en su nube",
+  "-20601": "email o contraseña de Tapo incorrectos",
+  "-20651": "sesión de Tapo caducada",
+  "-20655": "sesión de Tapo caducada",
+  "-20675": "cuenta Tapo bloqueada temporalmente o sesión no válida",
+  "-20677": "Tapo pide verificación en dos pasos; desactívala o crea una contraseña de app si TP-Link lo permite"
+};
+const tapoErrorDetail = (e) => {
+  const code = e && e.code != null ? Number(e.code) : null;
+  return {
+    error: e && e.http === 403 ? "DEVICE_NOT_ALLOWED" : "TAPO_CLOUD_ERROR",
+    code: isFinite(code) ? code : null,
+    stage: e && e.stage ? String(e.stage) : null,
+    message: (code != null && TAPO_ERROR_MESSAGES[String(code)]) ||
+      (e && e.upstreamMessage ? String(e.upstreamMessage).slice(0, 160) : null) ||
+      (e && e.message === "TAPO_AUTH_FAILED" ? "Tapo no devolvió sesión; revisa email, contraseña y verificación en dos pasos" : null) ||
+      (e && e.message === "TAPO_BAD_SERVER" ? "TP-Link devolvió un servidor de dispositivo no válido" : null) ||
+      "error de la nube de TP-Link"
+  };
+};
+const tapoFetchJson = async (url, body, stage) => {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 12000);
   try {
     const upstream = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
     const data = await upstream.json().catch(() => null);
-    if (!data || Number(data.error_code || 0) !== 0) {
-      const err = new Error("TAPO_CLOUD_ERROR"); err.code = data && data.error_code; throw err;
+    const inner = data && data.result && typeof data.result === "object" ? data.result : null;
+    const code = data && Number(data.error_code || 0) !== 0 ? Number(data.error_code)
+      : (inner && Number(inner.error_code || 0) !== 0 ? Number(inner.error_code) : 0);
+    if (!data || code !== 0) {
+      const err = new Error("TAPO_CLOUD_ERROR");
+      err.code = data ? code : null;
+      err.stage = stage || null;
+      err.upstreamMessage = data && (data.msg || data.message || (inner && (inner.msg || inner.message))) || null;
+      throw err;
     }
     return data;
+  } catch (e) {
+    if (e && e.message === "TAPO_CLOUD_ERROR") throw e;
+    const err = new Error("TAPO_CLOUD_ERROR");
+    err.stage = stage || null;
+    err.upstreamMessage = e && e.name === "AbortError" ? "TP-Link tardó demasiado en responder" : "no se pudo contactar con la nube de TP-Link";
+    throw err;
   } finally { clearTimeout(timer); }
+};
+const tapoLogin = async (env, base) => {
+  if (!tapoCache.terminalUUID) tapoCache.terminalUUID = crypto.randomUUID();
+  const data = await tapoFetchJson(base, {
+    method: "login",
+    params: {
+      appType: "Tapo_Android",
+      cloudUserName: String(env.TAPO_EMAIL || "").trim(),
+      cloudPassword: String(env.TAPO_PASSWORD || "").trim(),
+      terminalUUID: tapoCache.terminalUUID
+    }
+  }, "login");
+  const token = data.result && data.result.token;
+  if (!token) { const err = new Error("TAPO_AUTH_FAILED"); err.stage = "login"; throw err; }
+  tapoCache.token = token;
+  tapoCache.base = base;
+  tapoCache.expires = Date.now() + 50 * 60 * 1000;
+  return token;
 };
 const tapoToken = async (env, force) => {
   if (!force && tapoCache.token && Date.now() < tapoCache.expires) return tapoCache.token;
-  const data = await tapoFetchJson(tapoBase(env), { method: "login", params: { appType: "Tapo_Android", cloudUserName: env.TAPO_EMAIL, cloudPassword: env.TAPO_PASSWORD, terminalUUID: crypto.randomUUID() } });
-  const token = data.result && data.result.token;
-  if (!token) throw new Error("TAPO_AUTH_FAILED");
-  tapoCache.token = token; tapoCache.expires = Date.now() + 50 * 60 * 1000;
-  return token;
+  return tapoLogin(env, tapoCache.base || tapoBases(env)[0]);
 };
 const tapoDecodeAlias = (value) => {
   try { return decodeURIComponent(escape(atob(String(value || "")))).slice(0, 60); } catch (_) { return String(value || "").slice(0, 60); }
 };
+const tapoIsPlug = (d) => {
+  const type = String(d.deviceType || "").toUpperCase();
+  const model = String(d.deviceModel || d.model || "").toUpperCase();
+  const name = String(d.deviceName || "").toUpperCase();
+  return type.indexOf("PLUG") > -1 || /^P1(00|05|10|15|25)/.test(model) ||
+    (type.indexOf("TAPO") > -1 && /(PLUG|P110|P100)/.test(name + " " + model));
+};
+const tapoListFromBase = async (env, base) => {
+  await tapoLogin(env, base);
+  const call = async () => tapoFetchJson(
+    base + "?token=" + encodeURIComponent(tapoCache.token),
+    { method: "getDeviceList" }, "device_list");
+  let data;
+  try { data = await call(); } catch (e) {
+    if ([-20651, -20655, -20675].indexOf(Number(e.code)) < 0) throw e;
+    await tapoLogin(env, base);
+    data = await call();
+  }
+  const all = data.result && Array.isArray(data.result.deviceList) ? data.result.deviceList : [];
+  return { all, plugs: all.filter(d => d && tapoIsPlug(d)).slice(0, 8) };
+};
 const tapoListRaw = async (env) => {
   if (tapoCache.devices && Date.now() < tapoCache.devicesExpires) return tapoCache.devices;
-  let data;
-  try {
-    data = await tapoFetchJson(tapoBase(env) + "?token=" + encodeURIComponent(await tapoToken(env)), { method: "getDeviceList" });
-  } catch (e) {
-    if (Number(e.code) !== -20675) throw e;
-    tapoCache.token = null;
-    data = await tapoFetchJson(tapoBase(env) + "?token=" + encodeURIComponent(await tapoToken(env, true)), { method: "getDeviceList" });
+  let lastError = null;
+  let emptyResult = null;
+  for (const base of tapoBases(env)) {
+    try {
+      const result = await tapoListFromBase(env, base);
+      if (result.plugs.length) {
+        tapoCache.devices = result.plugs;
+        tapoCache.devicesExpires = Date.now() + 60 * 1000;
+        return result.plugs;
+      }
+      if (!emptyResult) emptyResult = result;
+    } catch (e) {
+      lastError = e;
+      /* No probar regiones con credenciales rechazadas, MFA o cuenta
+         bloqueada: repetir el login puede bloquear la cuenta. */
+      if ([-20601, -20675, -20677].indexOf(Number(e.code)) > -1) throw e;
+    }
   }
-  const list = (data.result && Array.isArray(data.result.deviceList) ? data.result.deviceList : [])
-    .filter(d => d && (String(d.deviceType || "") === "SMART.TAPOPLUG" || /^P1(00|05|10|15)/i.test(String(d.deviceModel || ""))))
-    .slice(0, 8);
-  tapoCache.devices = list; tapoCache.devicesExpires = Date.now() + 60 * 1000;
-  return list;
+  if (emptyResult) {
+    const err = new Error("TAPO_NO_PLUGS");
+    err.stage = "device_list";
+    err.upstreamMessage = emptyResult.all.length
+      ? "Tapo responde, pero no devuelve enchufes P110 en esta cuenta (" + emptyResult.all.length + " dispositivos de otro tipo)"
+      : "Tapo responde, pero la lista de dispositivos está vacía en todas las regiones; revisa que el email sea el de la app Tapo";
+    throw err;
+  }
+  throw lastError || new Error("TAPO_CLOUD_ERROR");
 };
-const tapoPassthrough = async (env, device, request) => {
-  const server = new URL(String(device.appServerUrl || ""));
+const tapoPassthroughOnce = async (env, device, request) => {
+  const server = new URL(String(device.appServerUrl || tapoCache.base || tapoBases(env)[0]));
   if (server.protocol !== "https:" || !/(^|\.)tplinkcloud\.com$/i.test(server.hostname)) throw new Error("TAPO_BAD_SERVER");
   const data = await tapoFetchJson(server.toString() + (server.search ? "&" : "?") + "token=" + encodeURIComponent(await tapoToken(env)),
-    { method: "passthrough", params: { deviceId: device.deviceId, requestData: JSON.stringify(request) } });
+    { method: "passthrough", params: { deviceId: device.deviceId, requestData: JSON.stringify(request) } }, "passthrough");
   let inner = data.result && data.result.responseData;
   if (typeof inner === "string") { try { inner = JSON.parse(inner); } catch (_) { inner = null; } }
-  if (!inner || Number(inner.error_code || 0) !== 0) { const err = new Error("TAPO_DEVICE_ERROR"); err.code = inner && inner.error_code; throw err; }
+  if (!inner || Number(inner.error_code || 0) !== 0) {
+    const err = new Error("TAPO_DEVICE_ERROR");
+    err.code = inner && inner.error_code;
+    err.stage = "passthrough";
+    err.upstreamMessage = inner && (inner.msg || inner.message) || null;
+    throw err;
+  }
   return inner.result || inner;
+};
+const tapoPassthrough = async (env, device, request) => {
+  try { return await tapoPassthroughOnce(env, device, request); } catch (e) {
+    if ([-20651, -20655, -20675].indexOf(Number(e.code)) < 0) throw e;
+    tapoCache.token = null;
+    await tapoToken(env, true);
+    return tapoPassthroughOnce(env, device, request);
+  }
 };
 const tapoDevicesPublic = async (env) => {
   const raw = await tapoListRaw(env);
   return Promise.all(raw.map(async (d) => {
-    const model = String(d.deviceModel || "P110").slice(0, 20);
-    const out = { id: String(d.deviceId), source: "tapo", name: tapoDecodeAlias(d.alias) || ("Tapo " + model), category: "tapo " + model.toLowerCase(), model, online: Number(d.status) === 1, status: [], energy: null };
-    if (!out.online) return out;
-    const info = await tapoPassthrough(env, d, { method: "get_device_info" }).catch(() => null);
-    if (info && typeof info.device_on === "boolean") out.status.push({ code: "switch", value: info.device_on });
+    const model = String(d.deviceModel || d.model || "P110").slice(0, 20);
+    const cloudOnline = Number(d.status) === 1;
+    const out = { id: String(d.deviceId), source: "tapo", name: tapoDecodeAlias(d.alias) || ("Tapo " + model), category: "tapo " + model.toLowerCase(), model, online: cloudOnline, cloud_online: cloudOnline, status: [], energy: null, error: null };
+    /* La nube antigua marca algunos enchufes nuevos como offline aunque
+       respondan: se intenta igualmente y el botón queda utilizable. */
+    let infoError = null;
+    const info = await tapoPassthrough(env, d, { method: "get_device_info" }).catch((e) => { infoError = e; return null; });
+    if (info && typeof info.device_on === "boolean") {
+      out.online = true;
+      out.status.push({ code: "switch", value: info.device_on });
+    } else if (infoError) {
+      out.error = tapoErrorDetail(infoError);
+    }
     const energy = await tapoPassthrough(env, d, { method: "get_energy_usage" }).catch(() => null);
     if (energy && (energy.current_power != null || energy.month_energy != null || energy.today_energy != null)) {
       out.energy = {
@@ -202,10 +356,11 @@ const tapoDevicesPublic = async (env) => {
 const tapoCommand = async (env, deviceId, on) => {
   const raw = await tapoListRaw(env);
   const device = raw.find(d => String(d.deviceId) === deviceId);
-  if (!device) { const err = new Error("DEVICE_NOT_ALLOWED"); err.http = 403; throw err; }
+  if (!device) { const err = new Error("DEVICE_NOT_ALLOWED"); err.http = 403; err.stage = "command"; throw err; }
   try {
     await tapoPassthrough(env, device, { method: "set_device_info", params: { device_on: !!on } });
   } catch (e) {
+    if ([-20571, -20601, -20675, -20677].indexOf(Number(e.code)) > -1) throw e;
     /* Algunos firmwares/Kasa solo aceptan el payload clásico. */
     await tapoPassthrough(env, device, { system: { set_relay_state: { state: on ? 1 : 0 } } });
   }
@@ -229,7 +384,7 @@ const handleTapo = async (request, env, url, origin) => {
     }
     return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
   } catch (e) {
-    return jsonResponse({ configured: true, status: "TAPO_ERROR", error: e.http === 403 ? "DEVICE_NOT_ALLOWED" : "TAPO_CLOUD_ERROR", code: e.code || null }, e.http || 502, origin);
+    return jsonResponse({ configured: true, status: "TAPO_ERROR", devices: [], ...tapoErrorDetail(e) }, e.http || 502, origin);
   }
 };
 
@@ -241,7 +396,7 @@ const handleHome = async (request, env, url, origin) => {
   const scenes = homeScenes(env);
   if (url.pathname === "/api/home" && request.method === "GET") {
     const publicScenes = scenes.map(s => ({ id: String(s.id), label: String(s.label || s.id).slice(0, 40), group: String(s.group || "Escenas").slice(0, 30) }));
-    let devices = [], tuyaError = false, tapoError = false;
+    let devices = [], tuyaError = false, tapoError = false, tapoErrorInfo = null, tapoCount = 0;
     if (tuyaConfigured(env)) {
       try {
         const data = await tuyaCall(env, "GET", "/v1.0/devices?device_ids=" + tuyaDeviceIds(env).join(","), "");
@@ -253,10 +408,11 @@ const handleHome = async (request, env, url, origin) => {
       } catch (_) { tuyaError = true; }
     }
     if (tapoConfigured(env)) {
-      try { devices = devices.concat(await tapoDevicesPublic(env)); } catch (_) { tapoError = true; }
+      try { const tapoDevices = await tapoDevicesPublic(env); tapoCount = tapoDevices.length; devices = devices.concat(tapoDevices); }
+      catch (e) { tapoError = true; tapoErrorInfo = tapoErrorDetail(e); }
     }
     const anyConfigured = tuyaConfigured(env) || tapoConfigured(env);
-    return jsonResponse({ configured: anyConfigured, status: anyConfigured ? "OK" : "NOT_CONFIGURED", tuya_configured: tuyaConfigured(env), tapo_configured: tapoConfigured(env), tuya_error: tuyaError, tapo_error: tapoError, devices, scenes: publicScenes, feed_max: Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2) }, 200, origin);
+    return jsonResponse({ configured: anyConfigured, status: anyConfigured ? "OK" : "NOT_CONFIGURED", tuya_configured: tuyaConfigured(env), tapo_configured: tapoConfigured(env), tuya_error: tuyaError, tapo_error: tapoError, tapo_error_detail: tapoErrorInfo, tapo_count: tapoCount, devices, scenes: publicScenes, feed_max: Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2) }, 200, origin);
   }
   if (url.pathname === "/api/home/command" && request.method === "POST") {
     let body;
@@ -266,7 +422,7 @@ const handleHome = async (request, env, url, origin) => {
       if (!tapoConfigured(env)) return jsonResponse({ error: "TAPO_NOT_CONFIGURED" }, 503, origin);
       if (String(body.code || "") !== "switch" || typeof body.value !== "boolean") return jsonResponse({ error: "INVALID_VALUE" }, 400, origin);
       try { await tapoCommand(env, deviceId, body.value); return jsonResponse({ ok: true }, 200, origin); }
-      catch (e) { return jsonResponse({ error: e.http === 403 ? "DEVICE_NOT_ALLOWED" : "TAPO_CLOUD_ERROR", code: e.code || null }, e.http || 502, origin); }
+      catch (e) { return jsonResponse(tapoErrorDetail(e), e.http || 502, origin); }
     }
     if (!tuyaConfigured(env)) return jsonResponse({ error: "SMARTLIFE_NOT_CONFIGURED" }, 503, origin);
     const code = String(body.code || "");
