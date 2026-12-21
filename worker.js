@@ -124,6 +124,115 @@ const homeScenes = (env) => {
     return Array.isArray(list) ? list.filter(s => s && /^[A-Za-z0-9_-]{1,40}$/.test(String(s.id || "")) && /^https:\/\//.test(String(s.url || ""))) : [];
   } catch (_) { return []; }
 };
+
+/* ===== Tapo (TP-Link cloud, API no oficial) =====
+   Secretos en Cloudflare: TAPO_EMAIL + TAPO_PASSWORD. Nunca en el repo ni en chat.
+   Solo se sirve con HOME_IPS definido (mismo candado que /api/home). */
+const tapoConfigured = (env) => !!(env.TAPO_EMAIL && env.TAPO_PASSWORD);
+let tapoCache = { token: null, expires: 0, devices: null, devicesExpires: 0 };
+const tapoBase = (env) => String(env.TAPO_CLOUD_URL || "https://eu-wap.tplinkcloud.com/").replace(/\/?$/, "/");
+const tapoFetchJson = async (url, body) => {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const upstream = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    const data = await upstream.json().catch(() => null);
+    if (!data || Number(data.error_code || 0) !== 0) {
+      const err = new Error("TAPO_CLOUD_ERROR"); err.code = data && data.error_code; throw err;
+    }
+    return data;
+  } finally { clearTimeout(timer); }
+};
+const tapoToken = async (env, force) => {
+  if (!force && tapoCache.token && Date.now() < tapoCache.expires) return tapoCache.token;
+  const data = await tapoFetchJson(tapoBase(env), { method: "login", params: { appType: "Tapo_Android", cloudUserName: env.TAPO_EMAIL, cloudPassword: env.TAPO_PASSWORD, terminalUUID: crypto.randomUUID() } });
+  const token = data.result && data.result.token;
+  if (!token) throw new Error("TAPO_AUTH_FAILED");
+  tapoCache.token = token; tapoCache.expires = Date.now() + 50 * 60 * 1000;
+  return token;
+};
+const tapoDecodeAlias = (value) => {
+  try { return decodeURIComponent(escape(atob(String(value || "")))).slice(0, 60); } catch (_) { return String(value || "").slice(0, 60); }
+};
+const tapoListRaw = async (env) => {
+  if (tapoCache.devices && Date.now() < tapoCache.devicesExpires) return tapoCache.devices;
+  let data;
+  try {
+    data = await tapoFetchJson(tapoBase(env) + "?token=" + encodeURIComponent(await tapoToken(env)), { method: "getDeviceList" });
+  } catch (e) {
+    if (Number(e.code) !== -20675) throw e;
+    tapoCache.token = null;
+    data = await tapoFetchJson(tapoBase(env) + "?token=" + encodeURIComponent(await tapoToken(env, true)), { method: "getDeviceList" });
+  }
+  const list = (data.result && Array.isArray(data.result.deviceList) ? data.result.deviceList : [])
+    .filter(d => d && (String(d.deviceType || "") === "SMART.TAPOPLUG" || /^P1(00|05|10|15)/i.test(String(d.deviceModel || ""))))
+    .slice(0, 8);
+  tapoCache.devices = list; tapoCache.devicesExpires = Date.now() + 60 * 1000;
+  return list;
+};
+const tapoPassthrough = async (env, device, request) => {
+  const server = new URL(String(device.appServerUrl || ""));
+  if (server.protocol !== "https:" || !/(^|\.)tplinkcloud\.com$/i.test(server.hostname)) throw new Error("TAPO_BAD_SERVER");
+  const data = await tapoFetchJson(server.toString() + (server.search ? "&" : "?") + "token=" + encodeURIComponent(await tapoToken(env)),
+    { method: "passthrough", params: { deviceId: device.deviceId, requestData: JSON.stringify(request) } });
+  let inner = data.result && data.result.responseData;
+  if (typeof inner === "string") { try { inner = JSON.parse(inner); } catch (_) { inner = null; } }
+  if (!inner || Number(inner.error_code || 0) !== 0) { const err = new Error("TAPO_DEVICE_ERROR"); err.code = inner && inner.error_code; throw err; }
+  return inner.result || inner;
+};
+const tapoDevicesPublic = async (env) => {
+  const raw = await tapoListRaw(env);
+  return Promise.all(raw.map(async (d) => {
+    const model = String(d.deviceModel || "P110").slice(0, 20);
+    const out = { id: String(d.deviceId), source: "tapo", name: tapoDecodeAlias(d.alias) || ("Tapo " + model), category: "tapo " + model.toLowerCase(), model, online: Number(d.status) === 1, status: [], energy: null };
+    if (!out.online) return out;
+    const info = await tapoPassthrough(env, d, { method: "get_device_info" }).catch(() => null);
+    if (info && typeof info.device_on === "boolean") out.status.push({ code: "switch", value: info.device_on });
+    const energy = await tapoPassthrough(env, d, { method: "get_energy_usage" }).catch(() => null);
+    if (energy && (energy.current_power != null || energy.month_energy != null || energy.today_energy != null)) {
+      out.energy = {
+        power_w: energy.current_power != null ? Math.round(Number(energy.current_power) / 10) / 100 : null,
+        today_kwh: energy.today_energy != null ? Math.round(Number(energy.today_energy)) / 1000 : null,
+        month_kwh: energy.month_energy != null ? Math.round(Number(energy.month_energy)) / 1000 : null
+      };
+    }
+    return out;
+  }));
+};
+const tapoCommand = async (env, deviceId, on) => {
+  const raw = await tapoListRaw(env);
+  const device = raw.find(d => String(d.deviceId) === deviceId);
+  if (!device) { const err = new Error("DEVICE_NOT_ALLOWED"); err.http = 403; throw err; }
+  try {
+    await tapoPassthrough(env, device, { method: "set_device_info", params: { device_on: !!on } });
+  } catch (e) {
+    /* Algunos firmwares/Kasa solo aceptan el payload clásico. */
+    await tapoPassthrough(env, device, { system: { set_relay_state: { state: on ? 1 : 0 } } });
+  }
+  tapoCache.devicesExpires = 0;
+};
+const handleTapo = async (request, env, url, origin) => {
+  if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
+  if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
+  if (!homeIpList(env).length) return jsonResponse({ configured: false, status: "HOME_LOCK_REQUIRED", devices: [] }, 503, origin);
+  if (!tapoConfigured(env)) return jsonResponse({ configured: false, status: "TAPO_NOT_CONFIGURED", devices: [] }, 503, origin);
+  try {
+    if (url.pathname === "/api/tapo/devices" && request.method === "GET") {
+      return jsonResponse({ configured: true, status: "OK", devices: await tapoDevicesPublic(env) }, 200, origin);
+    }
+    if (url.pathname === "/api/tapo/command" && request.method === "POST") {
+      let body;
+      try { body = await parseJsonBody(request); } catch (_) { return jsonResponse({ error: "INVALID_JSON_BODY" }, 400, origin); }
+      if (typeof body.on !== "boolean" || !/^[A-Za-z0-9_-]{6,80}$/.test(String(body.device_id || ""))) return jsonResponse({ error: "INVALID_VALUE" }, 400, origin);
+      await tapoCommand(env, String(body.device_id), body.on);
+      return jsonResponse({ ok: true }, 200, origin);
+    }
+    return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
+  } catch (e) {
+    return jsonResponse({ configured: true, status: "TAPO_ERROR", error: e.http === 403 ? "DEVICE_NOT_ALLOWED" : "TAPO_CLOUD_ERROR", code: e.code || null }, e.http || 502, origin);
+  }
+};
+
 const handleHome = async (request, env, url, origin) => {
   if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
   if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
@@ -132,22 +241,34 @@ const handleHome = async (request, env, url, origin) => {
   const scenes = homeScenes(env);
   if (url.pathname === "/api/home" && request.method === "GET") {
     const publicScenes = scenes.map(s => ({ id: String(s.id), label: String(s.label || s.id).slice(0, 40), group: String(s.group || "Escenas").slice(0, 30) }));
-    if (!tuyaConfigured(env)) return jsonResponse({ configured: false, status: "SMARTLIFE_NOT_CONFIGURED", devices: [], scenes: publicScenes }, 200, origin);
-    try {
-      const data = await tuyaCall(env, "GET", "/v1.0/devices?device_ids=" + tuyaDeviceIds(env).join(","), "");
-      if (!data || !data.success) return jsonResponse({ configured: true, status: "SMARTLIFE_ERROR", code: data && data.code || null, devices: [], scenes: publicScenes }, 502, origin);
-      const raw = Array.isArray(data.result) ? data.result : (data.result && Array.isArray(data.result.devices) ? data.result.devices : (data.result && Array.isArray(data.result.list) ? data.result.list : []));
-      const devices = raw.map(d => ({ id: String(d.id), name: String(d.name || "").slice(0, 60), category: String(d.category || ""), online: d.online === true, status: Array.isArray(d.status) ? d.status.slice(0, 40).map(s => ({ code: String(s.code), value: s.value })) : [] }));
-      return jsonResponse({ configured: true, status: "OK", devices, scenes: publicScenes, feed_max: Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2) }, 200, origin);
-    } catch (_) {
-      return jsonResponse({ configured: true, status: "SMARTLIFE_ERROR", devices: [], scenes: publicScenes }, 502, origin);
+    let devices = [], tuyaError = false, tapoError = false;
+    if (tuyaConfigured(env)) {
+      try {
+        const data = await tuyaCall(env, "GET", "/v1.0/devices?device_ids=" + tuyaDeviceIds(env).join(","), "");
+        if (!data || !data.success) tuyaError = true;
+        else {
+          const raw = Array.isArray(data.result) ? data.result : (data.result && Array.isArray(data.result.devices) ? data.result.devices : (data.result && Array.isArray(data.result.list) ? data.result.list : []));
+          devices = devices.concat(raw.map(d => ({ id: String(d.id), source: "tuya", name: String(d.name || "").slice(0, 60), category: String(d.category || ""), online: d.online === true, status: Array.isArray(d.status) ? d.status.slice(0, 40).map(s => ({ code: String(s.code), value: s.value })) : [] })));
+        }
+      } catch (_) { tuyaError = true; }
     }
+    if (tapoConfigured(env)) {
+      try { devices = devices.concat(await tapoDevicesPublic(env)); } catch (_) { tapoError = true; }
+    }
+    const anyConfigured = tuyaConfigured(env) || tapoConfigured(env);
+    return jsonResponse({ configured: anyConfigured, status: anyConfigured ? "OK" : "NOT_CONFIGURED", tuya_configured: tuyaConfigured(env), tapo_configured: tapoConfigured(env), tuya_error: tuyaError, tapo_error: tapoError, devices, scenes: publicScenes, feed_max: Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2) }, 200, origin);
   }
   if (url.pathname === "/api/home/command" && request.method === "POST") {
-    if (!tuyaConfigured(env)) return jsonResponse({ error: "SMARTLIFE_NOT_CONFIGURED" }, 503, origin);
     let body;
     try { body = await parseJsonBody(request); } catch (_) { return jsonResponse({ error: "INVALID_JSON_BODY" }, 400, origin); }
     const deviceId = String(body.device_id || "");
+    if (body.source === "tapo" || (tapoConfigured(env) && tuyaDeviceIds(env).indexOf(deviceId) < 0)) {
+      if (!tapoConfigured(env)) return jsonResponse({ error: "TAPO_NOT_CONFIGURED" }, 503, origin);
+      if (String(body.code || "") !== "switch" || typeof body.value !== "boolean") return jsonResponse({ error: "INVALID_VALUE" }, 400, origin);
+      try { await tapoCommand(env, deviceId, body.value); return jsonResponse({ ok: true }, 200, origin); }
+      catch (e) { return jsonResponse({ error: e.http === 403 ? "DEVICE_NOT_ALLOWED" : "TAPO_CLOUD_ERROR", code: e.code || null }, e.http || 502, origin); }
+    }
+    if (!tuyaConfigured(env)) return jsonResponse({ error: "SMARTLIFE_NOT_CONFIGURED" }, 503, origin);
     const code = String(body.code || "");
     let value = body.value;
     if (tuyaDeviceIds(env).indexOf(deviceId) < 0) return jsonResponse({ error: "DEVICE_NOT_ALLOWED" }, 403, origin);
@@ -287,6 +408,7 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/tapo/devices" || url.pathname === "/api/tapo/command") return handleTapo(request, env, url, origin);
     if (url.pathname === "/api/tapo/monthly") {
       if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
       if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);

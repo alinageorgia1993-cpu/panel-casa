@@ -1081,13 +1081,14 @@ img,iframe{max-width:100%}
         cur=d?val(d,item.code):undefined;
         disabled=!configured||!d||!d.online||busy;
         hint=item.hint;
-        if(!configured)hint="Sin conectar · falta configurar Tuya/Tapo";
+        if(!configured)hint="Sin conectar · faltan secretos Tapo/Tuya en Cloudflare";
         else if(!d)hint="Sin conectar · no aparece en la API";
         else if(!d.online)hint="Sin conexión · revisa Casa-iot";
         else if(cur===true)hint="Encendido · toca para apagar";
         else if(cur===false)hint="Apagado · toca para encender";
+        if(d&&d.energy&&(d.energy.power_w!=null||d.energy.month_kwh!=null))hint+=" · "+(d.energy.power_w!=null?d.energy.power_w+" W":"")+(d.energy.month_kwh!=null?" · "+d.energy.month_kwh+" kWh este mes":"");
         out+="<button type=\"button\""+(cur===true?" class=\"is-on\"":"")+(disabled?" disabled":"")+
-          " data-dev=\""+esc(d?d.id:"")+"\" data-code=\""+esc(item.code||"")+"\" data-value=\""+esc(item.value===undefined?"":JSON.stringify(item.value))+"\" data-confirm=\""+esc(item.confirm||"")+"\">"+
+          " data-dev=\""+esc(d?d.id:"")+"\" data-source=\""+esc(d&&d.source?d.source:"")+"\" data-code=\""+esc(item.code||"")+"\" data-value=\""+esc(item.value===undefined?"":JSON.stringify(item.value))+"\" data-confirm=\""+esc(item.confirm||"")+"\">"+
           esc(d&&d.name?d.name:item.label)+"<small>"+esc(hint)+"</small></button>";
       }
       out+="</div>";
@@ -1095,7 +1096,7 @@ img,iframe{max-width:100%}
     el("dom-groups").innerHTML=out;
     el("dom-note").textContent=configured?
       "Botones en vivo vía Worker. Lo que salga «Sin conectar» aún no está en la API o en Casa-iot.":
-      "Sin conectar todavía: faltan las credenciales Tuya/Tapo en Cloudflare. Los botones quedan visibles pero deshabilitados.";
+      "Sin conectar todavía: faltan TAPO_EMAIL, TAPO_PASSWORD y HOME_IPS en Cloudflare. Los botones quedan visibles pero deshabilitados.";
   }
   function load(){
     fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
@@ -1125,7 +1126,7 @@ img,iframe{max-width:100%}
     }
     busy=true;el("dom-status").textContent="Enviando…";render();
     fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({device_id:dev,code:code,value:value})})
+      body:JSON.stringify({device_id:dev,source:t.getAttribute("data-source")||"",code:code,value:value})})
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
     .then(function(res){el("dom-status").textContent=res.ok&&res.body&&res.body.ok?"Hecho.":"No se pudo enviar la orden.";})
     .catch(function(){el("dom-status").textContent="No se pudo enviar la orden.";})
@@ -2126,11 +2127,12 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
    var list=tapos(),out="",i,d,cur,dis,hint;
    for(i=0;i<4;i++){
     d=list[i]||null;cur=d?val(d):undefined;dis=!configured||!d||!d.online||busy;
-    hint=!configured?"Sin conectar \u00b7 falta Tuya/Tapo":(!d?"Sin conectar \u00b7 no aparece en la API":(!d.online?"Sin conexi\u00f3n \u00b7 revisa Casa-iot":(cur===true?"Encendido \u00b7 toca para apagar":"Apagado \u00b7 toca para encender")));
+    hint=!configured?"Sin conectar \u00b7 faltan secretos Tapo en Cloudflare":(!d?"Sin conectar \u00b7 no aparece en la API":(!d.online?"Sin conexi\u00f3n \u00b7 revisa Casa-iot":(cur===true?"Encendido \u00b7 toca para apagar":"Apagado \u00b7 toca para encender")));
+    if(d&&d.energy&&(d.energy.power_w!=null||d.energy.month_kwh!=null))hint+=" \u00b7 "+(d.energy.power_w!=null?d.energy.power_w+" W":"")+(d.energy.month_kwh!=null?" \u00b7 "+d.energy.month_kwh+" kWh este mes":"");
     out+='<button type="button"'+(cur===true?' class="is-on"':'')+(dis?' disabled':'')+' data-i="'+i+'">'+esc(d&&d.name?d.name:"Tapo P110 \u00b7 "+(i+1))+'<small>'+esc(hint)+'</small></button>';
    }
    document.getElementById("tq-grid").innerHTML=out;
-   document.getElementById("tq-note").textContent=configured?"Enchufes Tapo en vivo. El resto de dispositivos est\u00e1 en Mi casa.":"Sin conectar todav\u00eda: faltan las credenciales Tuya/Tapo en Cloudflare. Los botones quedan visibles pero deshabilitados.";
+   document.getElementById("tq-note").textContent=configured?"Enchufes Tapo en vivo. El resto de dispositivos est\u00e1 en Mi casa.":"Sin conectar todav\u00eda: faltan TAPO_EMAIL, TAPO_PASSWORD y HOME_IPS en Cloudflare. Los botones quedan visibles pero deshabilitados.";
   }
   function load(){
    fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
@@ -2143,7 +2145,7 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
    if(!t||t.disabled||busy||!t.getAttribute("data-i"))return;
    var d=tapos()[+t.getAttribute("data-i")];if(!d)return;
    busy=true;render();
-   fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({device_id:d.id,code:"switch",value:!(val(d)===true)})})
+   fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({device_id:d.id,source:d.source||"tapo",code:"switch",value:!(val(d)===true)})})
    .catch(function(){})
    .then(function(){busy=false;setTimeout(load,2000);});
   });
