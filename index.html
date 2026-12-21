@@ -938,8 +938,7 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
 <body>
 <div id="night"><div id="ntime"></div></div>
 <div id="app">
-  <header class="glass-topbar"><div class="brand-mark">⌂</div><div class="brand-copy"><strong>Panel Casa</strong><span>Eindhoven</span></div><div class="topbar-spacer"></div><div class="system-pill"><i></i> PANEL CASA</div><div class="topbar-date" id="topbar-date"></div></header>
-  <div id="s1" class="screen">
+    <div id="s1" class="screen">
     <div class="row top">
       <div class="card clockbox"><div id="time">--:--</div><div id="date"></div><div id="tarif"></div></div>
       <div class="card side"><div class="weather-label">Tiempo · Eindhoven</div><div class="weather-main"><div id="temp"></div><div id="rtxt">Cargando…</div></div><div id="rbars"></div></div>
@@ -1421,7 +1420,8 @@ function renderHermes(){
    for(var k=0;k<Math.min(2,b.list.length);k++){
     var d=b.list[k],mins=busMinutes(d.epoch),leave=mins-BUS_WALK[i]-3,minsTxt=mins<60?mins+' min':Math.floor(mins/60)+' h'+(mins%60?' '+(mins%60)+' min':''),leaveTxt2=leave<60?leave+' min':Math.floor(leave/60)+' h'+(leave%60?' '+(leave%60)+' min':'');
     var leaveTxt=leave>=1?'sal en '+leaveTxt2:(leave>=-3?'sal ya':'no llegas a este');
-    html+='<div class="dep-row"><span class="dep-line">'+esc(d.line)+'</span><span class="dep-main"><b>'+esc(d.direction)+'</b> · '+busClock(d.epoch*1000)+' · en '+minsTxt+'<br><small>Directo desde '+esc(BUS_NAMES[i])+' · '+leaveTxt+' ('+BUS_ACCESS[i]+')</small></span></div>';
+    var leaveClock=busClock(d.epoch*1000-(BUS_WALK[i]+3)*60000);
+    html+='<div class="dep-row'+(k?' dep-next':'')+'"><span class="dep-line">'+esc(d.line)+'</span><span class="dep-main"><b>'+esc(d.direction)+'</b><small>Bus '+busClock(d.epoch*1000)+' · en '+minsTxt+'</small></span><span class="dep-leave">'+(leave>=1?'Sal '+leaveClock:leaveTxt)+'</span></div>';
    }
   }
   html+='</section>';
@@ -2382,5 +2382,41 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  #dom-compact h2{font-size:14px!important}
 }
 </style>
+<style>
+/* Sin cabecera + buses simples + residuos */
+.glass-topbar{display:none!important}
+@media(min-width:769px){html body #app.pc-dash #app{padding-top:12px!important}#pc-wifi-btn{top:12px!important}}
+@media(max-width:768px){#app.pc-dash #app{padding-top:10px!important}}
+.bus-zone-note,.src-tag,#busup{display:none!important}
+.bus-route-title{font-size:14px!important}
+.dep-row{display:flex!important;align-items:center!important;gap:9px!important}
+.dep-main{flex:1;min-width:0}
+.dep-main small{display:block!important;color:#5d6a72;font-size:11px!important}
+.dep-leave{flex:0 0 auto;background:#26343f;color:#fff;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:800;white-space:nowrap}
+.dep-next{opacity:.62}
+.dep-next .dep-leave{background:#e7ded2;color:#4a3a2d}
+#waste-strip{display:flex;align-items:center;gap:8px;margin-top:8px;padding:7px 9px;border-radius:11px;background:#e8f3ff;color:#173a5e;font-size:12px;line-height:1.25}
+#waste-strip b{white-space:nowrap}
+#waste-strip a{margin-left:auto;color:#175a9c;font-weight:800;text-decoration:none;white-space:nowrap}
+@media(max-width:768px){#waste-strip{font-size:11.5px;padding:6px 8px}.dep-leave{font-size:11px;padding:4px 7px}#app.pc-dash .dep-main small{display:block!important}html body #app.pc-dash #app{padding-top:10px!important}}
+</style>
+<script>
+(function(){
+ function add(){
+  var grid=document.getElementById("dc-grid");if(!grid||document.getElementById("waste-strip"))return;
+  var dates=["2026-12-29"],now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),next=null,i,p,d;
+  for(i=0;i<dates.length;i++){p=dates[i].split("-");d=new Date(+p[0],+p[1]-1,+p[2]);if(d>=today){next=d;break;}}
+  var div=document.createElement("div");div.id="waste-strip";
+  if(next){
+   var diff=Math.round((next-today)/86400000),when=diff===0?"hoy":diff===1?"mañana":"en "+diff+" días";
+   div.innerHTML="<span>📦</span><span><b>Papel y cartón:</b> "+when+", martes 29 dic · sacar antes de 07:30</span><a href=\"https://afvalkalender.cure-afvalbeheer.nl/\" target=\"_blank\" rel=\"noopener\">Cure ↗</a>";
+  }else{
+   div.innerHTML="<span>📦</span><span><b>Papel y cartón:</b> consultar fechas 2027</span><a href=\"https://afvalkalender.cure-afvalbeheer.nl/\" target=\"_blank\" rel=\"noopener\">Cure ↗</a>";
+  }
+  grid.parentNode.appendChild(div);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(add,0);});else setTimeout(add,0);
+})();
+</script>
 </body>
 </html>
