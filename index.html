@@ -1314,22 +1314,19 @@ function renderHermes(){
   var box=$("bus"+i);if(!box)return;
   var b=busFor(i);
   var tag=b.source==="live"?'<span class="src-tag src-live">EN VIVO</span>':(b.source==="scheduled"?'<span class="src-tag src-sch">PROGRAMADO</span>':'<span class="src-tag src-none">SIN DATOS</span>');
-  var html='<section class="bus-group"><div class="bus-route-head"><div class="bus-route-title">'+esc(stop.title)+'</div><span class="hermes-line">'+esc(stop.label)+'</span>'+tag+'</div>';
+  var html='<section class="bus-group"><div class="bus-route-head"><div class="bus-route-title">Parada '+esc(BUS_NAMES[i])+' \u2192 '+esc(stop.direction)+'</div><span class="hermes-line">'+esc(stop.label)+'</span>'+tag+'</div>';
   if(!b.list.length){html+='<div class="bus-state">'+BUS_MESSAGES[b.state]+'</div>';}
   else{
-   var first=b.list[0];
-   html+='<div class="hermes-big">'+busWhen(first.epoch)+'</div><div class="hermes-direction">Línea '+esc(first.line)+' · dirección '+esc(first.direction)+'</div>';
-   if(b.list.length>1){
-    html+='<div class="bus-next-list">';
-    for(var k=1;k<Math.min(4,b.list.length);k++){html+='<span>'+esc(b.list[k].line)+' · '+busClock(b.list[k].epoch*1000)+'</span>';}
-    html+='</div>';
+   for(var k=0;k<Math.min(3,b.list.length);k++){
+    var d=b.list[k];
+    html+='<div class="dep-row"><span class="dep-line">'+esc(d.line)+'</span><span class="dep-main"><b>'+busWhen(d.epoch)+'</b><br><small>Bus '+esc(d.line)+' desde '+esc(BUS_NAMES[i])+' direcci\u00f3n '+esc(d.direction)+'</small></span></div>';
    }
   }
-  var meta=b.source==="live"?'Hermes en directo · actualizado '+busClock(hermesOkAt[i]):(b.source==="scheduled"?'Horario programado GTFS · el directo no publica salidas ahora':'Hermes + GTFS · reintentando cada 25 s');
+  var meta=b.source==="live"?'Hermes en directo \u00b7 actualizado '+busClock(hermesOkAt[i]):(b.source==="scheduled"?'Horario programado GTFS \u00b7 el directo no publica salidas ahora':'Hermes + GTFS \u00b7 reintentando cada 25 s');
   html+='<div class="bus-meta">'+meta+'</div></section>';
   box.innerHTML=html;
  });
- var up=$("busup");if(up)up.textContent="Las tres paradas, siempre visibles. En vivo cuando Hermes publica; si no, horario programado.";
+ var up=$("busup");if(up)up.textContent="Tres paradas: Churchilllaan, WoensXL y BIC. L\u00ednea, parada, destino y hora en cada salida.";
  if(typeof routeRender==="function")routeRender();
 }
 function startHermes(){
@@ -2062,6 +2059,97 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  var checks=card.getElementsByTagName("input");
  for(var i=0;i<checks.length;i++){(function(c){if(c.type!=="checkbox")return;var k="pc-hogar-"+c.getAttribute("data-h");
   c.checked=ls(k)==="1";c.onchange=function(){ls(k,c.checked?"1":"0");};})(checks[i]);}
+})();
+</script>
+<style>
+/* PANEL_CASA_BUS_TAPO_V7: salidas detalladas visibles, sin recorte por altura fija */
+#s1 .bus{height:auto!important;max-height:none!important;overflow:visible!important}
+#s1 .bus-stops{display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:column!important;flex-direction:column!important;height:auto!important;min-height:0!important;-webkit-flex:none!important;flex:none!important;gap:10px!important;overflow:visible!important}
+#s1 .bus-stops>div{position:static!important;height:auto!important;min-height:0!important;-webkit-flex:none!important;flex:none!important;overflow:visible!important}
+#s1 .bus-route-title{color:#131926!important;font-size:15px!important}
+#s1 .bus-meta{position:static!important;display:block!important;color:#5d6a72!important;font-size:11.5px!important;white-space:normal!important;margin-top:8px!important}
+#s1 .bus-state{color:#131926!important}
+#s1 .bus #busup{display:block!important;position:static!important;margin-top:10px!important;font-size:12px!important;color:#5d6a72!important}
+#s1 .bus #route-recommend>div{display:block!important}
+#s1 .bus #route-recommend>.route-switch{display:-webkit-flex!important;display:flex!important}
+#route-recommend strong{display:block!important;margin-top:8px!important}
+#route-recommend>.route-switch{display:-webkit-flex!important;display:flex!important}
+#route-recommend .route-sub{font-size:12px!important;margin-top:4px!important;opacity:.85}
+.dep-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:12px;padding:9px 0;border-top:1px solid rgba(19,25,38,.10)}
+.dep-line{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:52px;text-align:center;background:#2f3ee0;color:#fff;font-weight:800;font-size:17px;padding:7px 8px;border-radius:11px}
+.dep-main{font-size:16px;line-height:1.35;color:#131926}
+.dep-main small{font-size:13px;color:#46525e}
+#tapo-quick{margin-top:12px;padding:16px;background:#f6f1e8!important;color:#1d2933!important}
+#route-recommend .route-switch{width:100%!important;float:none!important;clear:both!important}
+#tapo-quick h2{margin:0 0 4px}
+#tapo-quick .tq-note{font-size:13.5px;color:#5d6a72;margin-bottom:12px;line-height:1.4}
+#tapo-quick .tq-grid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:10px}
+#tapo-quick .tq-grid button{-webkit-flex:1 1 42%;flex:1 1 42%;min-height:64px;border:0;border-radius:16px;background:#22303a;color:#f6ecd9;font-size:16px;font-weight:700;padding:10px}
+#tapo-quick .tq-grid button small{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:3px}
+#tapo-quick .tq-grid button[disabled]{background:#cfc4b4;color:#5d5347}
+#tapo-quick .tq-grid button.is-on{background:#2e7d4f;color:#fff}
+#tapo-quick .tq-open{width:100%;min-height:52px;margin-top:12px;border-radius:14px;border:1px solid #d8cbb8;background:#fffaf2;font-size:15px;font-weight:700;color:#26343f}
+
+@media(min-width:769px){
+ html,body{height:auto!important;overflow-y:auto!important}
+ #app{height:auto!important;min-height:100vh!important;overflow:visible!important}
+ .screen,#s1{height:auto!important;overflow:visible!important}
+ #s1 .row.mid{height:auto!important;max-height:none!important;-webkit-align-items:flex-start!important;align-items:flex-start!important;overflow:visible!important}
+ #s1 .bus{display:block!important}
+ .dep-row{padding:6px 0}
+ .dep-row:nth-of-type(4){display:none!important}
+ .dep-main{font-size:14.5px}
+ .dep-line{font-size:15px;padding:5px 7px}
+}
+@media(max-width:768px){
+ #s1 .bus{padding:16px!important}
+ .dep-main{font-size:15.5px}
+ #domotica{display:block!important;height:auto!important;overflow:visible!important}
+}
+</style>
+<script>
+/* Tapo rápido en Inicio: mismos enchufes que Mi casa, visibles sin cambiar de pestaña (ES5) */
+(function(){
+ var BASE="https://panel-casa.alinageorgia1993.workers.dev";
+ function init(){
+  var s1=document.getElementById("s1");if(!s1||document.getElementById("tapo-quick"))return;
+  var card=document.createElement("div");card.className="card";card.id="tapo-quick";
+  card.innerHTML='<h2>\uD83D\uDD0C Tapo y dom\u00f3tica</h2><div class="tq-note" id="tq-note">Conectando con tus dispositivos\u2026</div><div class="tq-grid" id="tq-grid"></div><button type="button" class="tq-open" id="tq-open">Abrir Mi casa: robot, Archi, cortinas y luces</button>';
+  var mid=s1.querySelector(".row.mid");
+  if(mid&&mid.nextSibling)s1.insertBefore(card,mid.nextSibling);else s1.appendChild(card);
+  document.getElementById("tq-open").onclick=function(){var t=document.getElementById("tab-home");if(t)t.click();};
+  var devices=[],configured=false,busy=false;
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function val(d){var a=d.status||[],i;for(i=0;i<a.length;i++){if(a[i].code==="switch")return a[i].value;}return undefined;}
+  function tapos(){var out=[],i,hay;for(i=0;i<devices.length;i++){hay=((devices[i].name||"")+" "+(devices[i].category||"")).toLowerCase();if(hay.indexOf("tapo")>-1||hay.indexOf("p110")>-1)out.push(devices[i]);}return out;}
+  function render(){
+   var list=tapos(),out="",i,d,cur,dis,hint;
+   for(i=0;i<4;i++){
+    d=list[i]||null;cur=d?val(d):undefined;dis=!configured||!d||!d.online||busy;
+    hint=!configured?"Sin conectar \u00b7 falta Tuya/Tapo":(!d?"Sin conectar \u00b7 no aparece en la API":(!d.online?"Sin conexi\u00f3n \u00b7 revisa Casa-iot":(cur===true?"Encendido \u00b7 toca para apagar":"Apagado \u00b7 toca para encender")));
+    out+='<button type="button"'+(cur===true?' class="is-on"':'')+(dis?' disabled':'')+' data-i="'+i+'">'+esc(d&&d.name?d.name:"Tapo P110 \u00b7 "+(i+1))+'<small>'+esc(hint)+'</small></button>';
+   }
+   document.getElementById("tq-grid").innerHTML=out;
+   document.getElementById("tq-note").textContent=configured?"Enchufes Tapo en vivo. El resto de dispositivos est\u00e1 en Mi casa.":"Sin conectar todav\u00eda: faltan las credenciales Tuya/Tapo en Cloudflare. Los botones quedan visibles pero deshabilitados.";
+  }
+  function load(){
+   fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
+   .then(function(r){return r.json();})
+   .then(function(d){configured=!!(d&&d.status==="OK");devices=configured&&d.devices?d.devices:[];render();})
+   .catch(function(){configured=false;devices=[];render();});
+  }
+  card.addEventListener("click",function(e){
+   var t=e.target;while(t&&t!==card&&t.tagName!=="BUTTON")t=t.parentNode;
+   if(!t||t.disabled||busy||!t.getAttribute("data-i"))return;
+   var d=tapos()[+t.getAttribute("data-i")];if(!d)return;
+   busy=true;render();
+   fetch(BASE+"/api/home/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({device_id:d.id,code:"switch",value:!(val(d)===true)})})
+   .catch(function(){})
+   .then(function(){busy=false;setTimeout(load,2000);});
+  });
+  render();load();setInterval(function(){if(!busy)load();},60000);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
 </body>
