@@ -1068,8 +1068,8 @@ img,iframe{max-width:100%}
       {label:"Lefant M1",hint:"Iniciar / parar aspirado",match:["lefant","robot"],code:"switch_go"},
       {label:"Lefant M1 · Base",hint:"Volver a cargar",match:["lefant","robot"],code:"charge_go"}]},
     {title:"Archi",items:[
-      {label:"Arenero",hint:"Limpieza / estado",match:["arenero","litter","msp"],code:"switch"},
-      {label:"Comedero",hint:"Dar 1 ración",match:["comedero","feeder","cwwsq"],code:"manual_feed",value:1,confirm:"¿Dar una ración de comida a Archi ahora?"}]},
+      {label:"Lord Archibald WC",hint:"Arenero · limpieza / estado",match:["lord archibald wc","arenero","litter","msp"],code:"switch",tuya:true,confirm:"¿Activar la limpieza del arenero de Archi ahora?"},
+      {label:"Comida Lord Archibald",hint:"Comedero · dar 1 ración",match:["comida lord archibald","comedero","feeder","cwwsq"],code:"manual_feed",value:1,tuya:true,confirm:"¿Dar una ración de comida a Archi ahora?"}]},
     {title:"Cortinas",items:[
       {label:"Cortinas · Abrir",hint:"",match:["cortina","curtain","cl"],code:"control",value:"open"},
       {label:"Cortinas · Parar",hint:"",match:["cortina","curtain","cl"],code:"control",value:"stop"},
@@ -1081,7 +1081,7 @@ img,iframe{max-width:100%}
       {label:"Tapo C200",hint:"Cámara · estado en app Tapo",match:["c200"],code:null},
       {label:"Blink Mini",hint:"Cámara · estado en app Blink",match:["blink"],code:null}]}
   ];
-  var devices=[],configured=false,busy=false,loadError="",tapoDetail=null;
+  var devices=[],configured=false,tuyaConfigured=false,busy=false,loadError="",tapoDetail=null;
   function el(id){return document.getElementById(id);}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function val(d,code){var a=d.status||[],i;for(i=0;i<a.length;i++){if(a[i].code===code)return a[i].value;}return undefined;}
@@ -1105,6 +1105,7 @@ img,iframe{max-width:100%}
         hint=item.hint;
         if(loadError)hint=loadError;
         else if(!configured)hint="Sin conectar · faltan secretos Tapo/Tuya en Cloudflare";
+        else if(!d&&item.tuya&&!tuyaConfigured)hint="Sin conectar · falta vincular SmartLife/Tuya";
         else if(!d&&tapoDetail)hint="Error Tapo: "+tapoDetail;
         else if(!d)hint="Sin conectar · no aparece en la API";
         else if(d.error&&d.error.message)hint="Error Tapo: "+d.error.message+(d.error.code?" ("+d.error.code+")":"")+" · toca para probar";
@@ -1129,7 +1130,7 @@ img,iframe{max-width:100%}
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
     .then(function(res){
       var d=res.body||{};
-      configured=!!(res.ok&&d.status==="OK");
+      configured=!!(res.ok&&d.status==="OK");tuyaConfigured=!!d.tuya_configured;
       devices=configured&&d.devices?d.devices:[];
       tapoDetail=d.tapo_error_detail?detailText(d.tapo_error_detail):null;
       loadError="";
@@ -1970,7 +1971,7 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   function load(){
    fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
    .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
-   .then(function(res){var d=res.body||{};configured=!!(res.ok&&d.status==="OK");devices=configured&&d.devices?d.devices:[];tapoDetail=d.tapo_error_detail?detailText(d.tapo_error_detail):null;loadError="";if(!res.ok)loadError=d.error==="HOME_NETWORK_ONLY"?"Bloqueado: tu IP no coincide con HOME_IPS. Abre el panel desde el Wi-Fi de casa.":("Error del panel: "+(d.message||d.error||"sin respuesta"));render();})
+   .then(function(res){var d=res.body||{};configured=!!(res.ok&&d.status==="OK");tuyaConfigured=!!d.tuya_configured;devices=configured&&d.devices?d.devices:[];tapoDetail=d.tapo_error_detail?detailText(d.tapo_error_detail):null;loadError="";if(!res.ok)loadError=d.error==="HOME_NETWORK_ONLY"?"Bloqueado: tu IP no coincide con HOME_IPS. Abre el panel desde el Wi-Fi de casa.":("Error del panel: "+(d.message||d.error||"sin respuesta"));render();})
    .catch(function(){configured=false;devices=[];loadError="Sin respuesta del panel. Revisa tu conexi\u00f3n.";render();});
   }
   card.addEventListener("click",function(e){
