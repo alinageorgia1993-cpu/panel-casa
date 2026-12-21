@@ -945,7 +945,6 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
     </div>
     <div class="row mid">
       <div class="card bus"><div class="bus-heading"><h2>🚌 Salidas de autobús</h2><span class="bus-live">EN VIVO · PROGRAMADO</span></div><div id="route-recommend"><div class="route-switch"><button id="route-home" class="selected" type="button">🏠 Casa</button><button id="route-office" type="button">🏢 Oficina</button></div><strong>Consultando rutas…</strong></div><div class="bus-stops"><div id="bus0"></div><div id="bus1"></div><div id="bus2"></div></div><div class="small" id="busup"></div></div>
-      <div class="card cal" id="cal"></div>
     </div>
     <div class="card" id="papier"></div>
   </div>
@@ -1190,7 +1189,6 @@ img,iframe{max-width:100%}
 /* ===== CONFIGURACIÓN: cambia solo esto ===== */
 var CFG={
   lat:51.44, lon:5.50,                 /* Eindhoven */
-  calUrl:"https://calendar.google.com/calendar/embed?src=alinageorgia1993%40gmail.com&ctz=Europe%2FAmsterdam&mode=AGENDA&showTitle=0&showNav=0&showTabs=0&showPrint=0&showCalendars=0&showTz=0",
   papierDates:["2026-11-17","2026-12-01","2026-12-15","2026-12-29"],
   nightFrom:23, nightTo:6              /* modo noche */
 };
@@ -1375,73 +1373,7 @@ function startHermes(){
  setInterval(function(){HERMES.forEach(function(_,i){loadSchedule(i);});},30*60*1000);
  setInterval(renderHermes,15000);
 }
-/* --- agenda por enlace compartido / iCal: solo lectura, sin OAuth --- */
-var OWNER_COLORS={Alina:"#b7794c",Juntos:"#7d9b76",Pedro:"#4c7a9b"};
-var agendaTimer=null;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
-function agendaLink(){try{return localStorage.getItem("pc-calendar-link")||"";}catch(e){return "";}}
-function agendaShell(){
- $("cal").innerHTML='<div class="cal-head"><div><h2>Agenda</h2><div style="font-size:11px;color:#8995a5;margin-top:2px"><span style="color:#b7794c">● Alina</span> · <span style="color:#7d9b76">● Juntos</span></div></div></div>'
- +'<div class="agenda-status" id="agenda-status">Solo lectura. Pega el enlace compartido de tu calendario y se verá aquí. Editas desde tu móvil.</div>'
- +'<form class="agenda-link" id="agenda-link-form"><input id="agenda-link-input" type="url" inputmode="url" autocomplete="off" placeholder="Enlace compartido / iCal secreto" aria-label="Enlace compartido del calendario"><button class="agenda-btn" type="submit">Guardar</button></form>'
- +'<div class="agenda-list" id="agenda-list"><div class="agenda-empty">Pega tu enlace compartido para ver la agenda.</div></div>';
- $("agenda-link-input").value=agendaLink();
- $("agenda-link-form").addEventListener("submit",function(e){e.preventDefault();var v=$("agenda-link-input").value.trim();try{if(v)localStorage.setItem("pc-calendar-link",v);else localStorage.removeItem("pc-calendar-link");}catch(err){} loadAgenda();});
-}
-function agendaMessage(msg){var el=$("agenda-status");if(el)el.textContent=msg;}
-function eventDate(ev){return ev.start?new Date(ev.start):null;}
-function eventEnd(ev){return ev.end?new Date(ev.end):null;}
-function eventTime(ev){
- if(ev.allDay)return "Todo el día";
- var d=eventDate(ev),e=eventEnd(ev);if(!d)return "";
- var f=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Amsterdam",hour:"2-digit",minute:"2-digit"});
- return f.format(d)+(e?" – "+f.format(e):"");
-}
-function renderAgenda(events){
- var groups={},keys=[],html="";
- events.sort(function(a,b){return eventDate(a)-eventDate(b);});
- events.forEach(function(ev){
-  var d=eventDate(ev);if(!d||isNaN(d))return;
-  var key=ev.allDay?String(ev.start).slice(0,10):new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Amsterdam",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
-  if(!groups[key]){groups[key]=[];keys.push(key);}groups[key].push(ev);
- });
- keys.sort();
- if(!keys.length){$("agenda-list").innerHTML='<div class="agenda-empty">No hay eventos próximos en ese calendario.</div>';return;}
- keys.forEach(function(key){
-  var parts=key.split("-"),date=new Date(+parts[0],+parts[1]-1,+parts[2]);
-  html+='<section class="agenda-day"><div class="agenda-date"><strong>'+date.getDate()+'</strong><span>'+esc(DIAS[date.getDay()].slice(0,3))+'</span><span>'+esc(MESES[date.getMonth()].slice(0,3))+'</span></div><div class="agenda-events">';
-  groups[key].forEach(function(ev){
-   var owner=ev.owner||"Alina",color=OWNER_COLORS[owner]||OWNER_COLORS.Alina,detail=[];
-   if(ev.location)detail.push("📍 "+ev.location);
-   if(ev.description)detail.push(ev.description);
-   html+='<details class="agenda-event" style="--event-color:'+color+'"><summary><div class="agenda-event-meta">'+esc(eventTime(ev))+'</div><div class="agenda-event-title"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:'+color+';margin:0 6px 1px 0"></span>'+esc(ev.summary||"(Sin título)")+' <span style="font-size:10px;color:#8491a1;font-weight:400">· '+esc(owner)+'</span></div></summary>'+(detail.length?'<div class="agenda-event-detail">'+esc(detail.join("\n\n"))+'</div>':'')+'</details>';
-  });
-  html+='</div></section>';
- });
- $("agenda-list").innerHTML=html;
-}
-function loadAgenda(){
- var link=agendaLink();
- if(!link){agendaMessage("Solo lectura. Pega el enlace compartido de tu calendario y se verá aquí. Editas desde tu móvil.");$("agenda-list").innerHTML='<div class="agenda-empty">Pega tu enlace compartido para ver la agenda.</div>';return;}
- agendaMessage("Actualizando agenda…");
- fetch("https://panel-casa.alinageorgia1993.workers.dev/api/calendar",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({url:link}),cache:"no-store"})
- .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||j.error||("HTTP "+r.status));return j;});})
- .then(function(j){
-  renderAgenda(Array.isArray(j.events)?j.events:[]);
-  var atTxt=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Amsterdam",hour:"2-digit",minute:"2-digit"}).format(new Date());
-  agendaMessage("Actualizada "+atTxt+" · próximos 60 días · solo lectura");
-  try{localStorage.setItem("pc-agenda-cache",JSON.stringify({at:atTxt,html:$("agenda-list").innerHTML}));}catch(e){}
- }).catch(function(err){
-  agendaMessage("No se pudo leer ese enlace. Usa la dirección iCal secreta de Google Calendar (Configuración → tu calendario → Integrar calendario).");
-  var cached=null;try{cached=JSON.parse(localStorage.getItem("pc-agenda-cache")||"null");}catch(e){}
-  if(cached&&cached.html)$("agenda-list").innerHTML=cached.html;
-  else $("agenda-list").innerHTML='<div class="agenda-empty">'+esc(err.message||"Enlace no válido")+'</div>';
- });
-}
-agendaShell();
-loadAgenda();
-if(agendaTimer)clearInterval(agendaTimer);
-agendaTimer=setInterval(loadAgenda,5*60*1000);
 
 /* --- TASKS 3.1: D1 persistente, recurrencias, subtareas e historial --- */
 var TASKS_API="https://panel-casa.alinageorgia1993.workers.dev/api/tasks";
@@ -2067,6 +1999,9 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  #s2 .it div span{font-size:22px!important;line-height:1.15!important;margin-bottom:2px}
  #s2 .shop h2{font-size:17px!important}
 }
+/* Sin agenda: buses a todo el ancho */
+#s1 .row.mid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+#s1 .bus{width:100%!important;max-width:none!important;flex:1 1 auto!important}
 </style>
 
 <script>

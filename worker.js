@@ -463,160 +463,6 @@ const pwaIconResponse = (path) => {
 };
 
 
-/* ===== Agenda por enlace compartido / iCal (solo lectura, sin OAuth) ===== */
-const calendarIcsUrl = (raw) => {
-  let value = String(raw || "").trim();
-  if (!value || value.length > 2000) return null;
-  if (/^[^\s@]+@[^\s@]+$/.test(value) || /^[A-Za-z0-9_-]+@group\.calendar\.google\.com$/.test(value)) {
-    return "https://calendar.google.com/calendar/ical/" + encodeURIComponent(value) + "/public/basic.ics";
-  }
-  let u;
-  try { u = new URL(value.replace(/^webcal:\/\//i, "https://")); } catch (_) { return null; }
-  if (u.protocol !== "https:") return null;
-  const host = u.hostname.toLowerCase();
-  if (host === "calendar.google.com" || host === "www.google.com") {
-    if (/\/calendar\/ical\//.test(u.pathname) && /\.ics$/i.test(u.pathname)) return u.toString();
-    const src = u.searchParams.get("src");
-    if (src) return "https://calendar.google.com/calendar/ical/" + encodeURIComponent(src) + "/public/basic.ics";
-    const cid = u.searchParams.get("cid");
-    if (cid) {
-      try {
-        const id = atob(cid.replace(/-/g, "+").replace(/_/g, "/"));
-        if (id) return "https://calendar.google.com/calendar/ical/" + encodeURIComponent(id) + "/public/basic.ics";
-      } catch (_) {}
-    }
-    return null;
-  }
-  if (/\.ics$/i.test(u.pathname)) return u.toString();
-  return null;
-};
-const icsUnescape = (s) => String(s || "").replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\").trim();
-const tzOffsetMs = (tz, date) => {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(date);
-    const o = {}; parts.forEach(p => { o[p.type] = p.value; });
-    const asUTC = Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour % 24, +o.minute, +o.second);
-    return asUTC - date.getTime();
-  } catch (_) { return 0; }
-};
-const icsDate = (value, params) => {
-  const v = String(value || "").trim();
-  let m = v.match(/^(\d{4})(\d{2})(\d{2})$/);
-  if (m) return { date: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)), allDay: true, key: m[1] + "-" + m[2] + "-" + m[3] };
-  m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/);
-  if (!m) return null;
-  const naive = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
-  if (m[7]) return { date: new Date(naive), allDay: false };
-  const tz = (params && params.TZID) || "Europe/Amsterdam";
-  let guess = new Date(naive);
-  guess = new Date(naive - tzOffsetMs(tz, guess));
-  guess = new Date(naive - tzOffsetMs(tz, guess));
-  return { date: guess, allDay: false };
-};
-const parseIcs = (text) => {
-  const unfolded = String(text || "").replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "");
-  const events = [];
-  let cur = null;
-  unfolded.split(/\r?\n/).forEach(line => {
-    if (line === "BEGIN:VEVENT") { cur = { attendees: [], exdates: [] }; return; }
-    if (line === "END:VEVENT") { if (cur) events.push(cur); cur = null; return; }
-    if (!cur) return;
-    const idx = line.indexOf(":");
-    if (idx < 0) return;
-    const left = line.slice(0, idx), value = line.slice(idx + 1);
-    const bits = left.split(";"), name = bits[0].toUpperCase(), params = {};
-    bits.slice(1).forEach(b => { const i = b.indexOf("="); if (i > 0) params[b.slice(0, i).toUpperCase()] = b.slice(i + 1).replace(/^"|"$/g, ""); });
-    if (name === "SUMMARY") cur.summary = icsUnescape(value);
-    else if (name === "LOCATION") cur.location = icsUnescape(value);
-    else if (name === "DESCRIPTION") cur.description = icsUnescape(value).slice(0, 600);
-    else if (name === "UID") cur.uid = value.trim();
-    else if (name === "DTSTART") cur.start = icsDate(value, params);
-    else if (name === "DTEND") cur.end = icsDate(value, params);
-    else if (name === "RRULE") cur.rrule = value.trim();
-    else if (name === "EXDATE") value.split(",").forEach(v => { const d = icsDate(v, params); if (d) cur.exdates.push(d.date.getTime()); });
-    else if (name === "ATTENDEE" || name === "ORGANIZER") cur.attendees.push(((params.CN || "") + " " + value).toLowerCase());
-    else if (name === "STATUS") cur.status = value.trim().toUpperCase();
-  });
-  return events;
-};
-const expandIcsEvents = (rawEvents) => {
-  const now = Date.now(), from = now - 12 * 3600000, to = now + 60 * 86400000, out = [];
-  const addOccurrence = (ev, startMs) => {
-    if (startMs < from || startMs > to) return;
-    if (ev.exdates.indexOf(startMs) >= 0) return;
-    const dur = ev.end && ev.start ? Math.max(0, ev.end.date.getTime() - ev.start.date.getTime()) : 3600000;
-    const who = ev.attendees.join(" ");
-    out.push({
-      summary: ev.summary || "(Sin título)",
-      location: ev.location || "",
-      description: ev.description || "",
-      start: ev.start.allDay ? new Date(startMs).toISOString().slice(0, 10) : new Date(startMs).toISOString(),
-      end: ev.start.allDay ? new Date(startMs + dur).toISOString().slice(0, 10) : new Date(startMs + dur).toISOString(),
-      allDay: !!ev.start.allDay,
-      owner: /pedro|soares/.test(who) ? "Juntos" : "Alina"
-    });
-  };
-  rawEvents.forEach(ev => {
-    if (!ev.start || ev.status === "CANCELLED") return;
-    const startMs = ev.start.date.getTime();
-    if (!ev.rrule) { addOccurrence(ev, startMs); return; }
-    const rule = {};
-    ev.rrule.split(";").forEach(p => { const i = p.indexOf("="); if (i > 0) rule[p.slice(0, i).toUpperCase()] = p.slice(i + 1); });
-    const freq = String(rule.FREQ || "").toUpperCase();
-    const interval = Math.max(1, Number(rule.INTERVAL) || 1);
-    const count = rule.COUNT ? Number(rule.COUNT) : Infinity;
-    let until = Infinity;
-    if (rule.UNTIL) { const u = icsDate(rule.UNTIL, {}); if (u) until = u.date.getTime() + (u.allDay ? 86400000 : 0); }
-    const byday = rule.BYDAY ? rule.BYDAY.split(",").map(s => s.trim().slice(-2)) : null;
-    const dayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
-    let made = 0, cursor = new Date(startMs), guard = 0;
-    while (guard++ < 500 && made < count && cursor.getTime() <= Math.min(until, to)) {
-      if (freq === "WEEKLY" && byday) {
-        const weekStart = new Date(cursor); weekStart.setUTCDate(weekStart.getUTCDate() - weekStart.getUTCDay());
-        byday.forEach(code => {
-          const occ = new Date(weekStart); occ.setUTCDate(occ.getUTCDate() + (dayMap[code] || 0));
-          occ.setUTCHours(cursor.getUTCHours(), cursor.getUTCMinutes(), cursor.getUTCSeconds(), 0);
-          if (occ.getTime() >= startMs && occ.getTime() <= until && made < count) { addOccurrence(ev, occ.getTime()); made++; }
-        });
-        cursor.setUTCDate(cursor.getUTCDate() + 7 * interval);
-      } else {
-        addOccurrence(ev, cursor.getTime()); made++;
-        if (freq === "DAILY") cursor.setUTCDate(cursor.getUTCDate() + interval);
-        else if (freq === "WEEKLY") cursor.setUTCDate(cursor.getUTCDate() + 7 * interval);
-        else if (freq === "MONTHLY") cursor.setUTCMonth(cursor.getUTCMonth() + interval);
-        else if (freq === "YEARLY") cursor.setUTCFullYear(cursor.getUTCFullYear() + interval);
-        else break;
-      }
-      if (cursor.getTime() > to && freq !== "WEEKLY") break;
-    }
-  });
-  out.sort((a, b) => new Date(a.start) - new Date(b.start));
-  return out.slice(0, 200);
-};
-const handleCalendar = async (request, origin) => {
-  if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
-  if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
-  if (request.method !== "POST") return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
-  let body;
-  try { body = await parseJsonBody(request); } catch (_) { return jsonResponse({ error: "INVALID_JSON_BODY" }, 400, origin); }
-  const icsUrl = calendarIcsUrl(body.url);
-  if (!icsUrl) return jsonResponse({ error: "INVALID_CALENDAR_LINK", message: "Enlace no válido. Pega la dirección iCal secreta de Google Calendar." }, 400, origin);
-  try {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 12000);
-    const upstream = await fetch(icsUrl, { headers: { "Accept": "text/calendar, text/plain, */*", "User-Agent": "PanelCasa/1.0" }, signal: ctl.signal, cf: { cacheTtl: 0, cacheEverything: false } });
-    clearTimeout(timer);
-    const text = await upstream.text();
-    if (!upstream.ok || text.indexOf("BEGIN:VCALENDAR") < 0) {
-      return jsonResponse({ error: "CALENDAR_FETCH_FAILED", message: "Google no dejó leer ese enlace. Si es un enlace para compartir, usa mejor la dirección iCal secreta." }, 502, origin);
-    }
-    return jsonResponse({ ok: true, events: expandIcsEvents(parseIcs(text.slice(0, 2000000))) }, 200, origin);
-  } catch (_) {
-    return jsonResponse({ error: "CALENDAR_FETCH_FAILED", message: "No se pudo descargar el calendario." }, 502, origin);
-  }
-};
-
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -629,7 +475,7 @@ export default {
       return jsonResponse({ ip: clientIp(request), lock_enabled: list.length > 0, allowed: list.length ? isHomeIp(clientIp(request), list) : true }, 200, origin);
     }
     /* HOME_IPS solo bloquea los mandos de casa (Tapo/SmartLife), no el panel:
-       buses, agenda y el resto deben seguir funcionando desde el móvil fuera. */
+       buses y el resto deben seguir funcionando desde el móvil fuera. */
     const homeIps = homeIpList(env);
     const isHomeControl = url.pathname === "/api/home" || url.pathname.startsWith("/api/home/") || url.pathname.startsWith("/api/tapo/");
     if (isHomeControl && homeIps.length && !isHomeIp(clientIp(request), homeIps)) {
@@ -735,7 +581,6 @@ export default {
       }
     }
 
-    if (url.pathname === "/api/calendar") return handleCalendar(request, origin);
     if (url.pathname === "/api/tasks" || url.pathname.startsWith("/api/tasks/")) {
       if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
       if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
