@@ -1326,7 +1326,7 @@ var HERMES=[
 ];
 /* PANEL_CASA_BUS_SCHEDULES_V4: Hermes en directo + horarios programados (GTFS) */
 var hermesData=[[],[],[]],hermesLast=[0,0,0],hermesError=[false,false,false],hermesOkAt=[0,0,0];
-var BUS_KEYS=["churchilllaan","woensxl","bic"],BUS_NAMES=["Churchilllaan","WoensXL","BIC"],BUS_ACCESS=["🚶 10 min a pie","🚲 12 min en bici","🚶 10 min a pie"],BUS_WALK=[10,12,10];
+var BUS_KEYS=["churchilllaan","woensxl","bic"],BUS_NAMES=["Churchilllaan","WoensXL","BIC"],BUS_ACCESS=["0,48 km · 🚶 7 min","1,04 km · 🚶 15 min · 🚲 4 min","🚶 5 min desde oficina"],BUS_WALK=[7,4,5];
 var schedData=[null,null,null],schedState=["loading","loading","loading"];
 var BUS_MESSAGES={
  loading:"Consultando salidas…",
@@ -1414,12 +1414,12 @@ function renderHermes(){
   var box=$("bus"+i);if(!box)return;
   var b=busFor(i);
   var tag=b.source==="live"?'<span class="src-tag src-live">EN VIVO</span>':(b.source==="scheduled"?'<span class="src-tag src-sch">PROGRAMADO</span>':'<span class="src-tag src-none">SIN DATOS</span>');
-  var html='<section class="bus-group"><div class="bus-route-head"><div class="bus-route-title">Parada '+esc(BUS_NAMES[i])+' <span class="bus-access">'+BUS_ACCESS[i]+'</span></div>'+tag+'</div>';
+  var html='<section class="bus-group"><div class="bus-route-head"><div class="bus-route-title"><span class="bus-stop-name">'+esc(BUS_NAMES[i])+'</span><span class="bus-access">'+BUS_ACCESS[i]+'</span></div>'+tag+'</div>';
   if(!b.list.length){html+='<div class="bus-state">'+BUS_MESSAGES[b.state]+'</div>';}
   else{
    for(var k=0;k<Math.min(2,b.list.length);k++){
     var d=b.list[k],mins=busMinutes(d.epoch),leave=mins-BUS_WALK[i]-3,minsTxt=mins<60?mins+' min':Math.floor(mins/60)+' h'+(mins%60?' '+(mins%60)+' min':''),leaveTxt2=leave<60?leave+' min':Math.floor(leave/60)+' h'+(leave%60?' '+(leave%60)+' min':'');
-    var leaveTxt=leave>=1?'sal en '+leaveTxt2:(leave>=-3?'sal ya':'no llegas a este');
+    var leaveTxt=leave>=1?'sal en '+leaveTxt2:(leave>=-3?'Sal ya':'No llegas');
     var leaveClock=busClock(d.epoch*1000-(BUS_WALK[i]+3)*60000);
     html+='<div class="dep-row'+(k?' dep-next':'')+'"><span class="dep-line">'+esc(d.line)+'</span><span class="dep-main"><b>'+esc(d.direction)+'</b><small>Bus '+busClock(d.epoch*1000)+' · en '+minsTxt+'</small></span><span class="dep-leave">'+(leave>=1?'Sal '+leaveClock:leaveTxt)+'</span></div>';
    }
@@ -1574,7 +1574,7 @@ for(q=0;q<tabs.length;q++){tabs[q].addEventListener("click",function(){
 /* V3: recommendation shares the existing Hermes and weather results. */
 var routeMargin=3,routeRainThreshold=0.5;
 function routeBest(ids){
- var opts=[],times=[10,12,10],now=Date.now();
+ var opts=[],times=BUS_WALK,now=Date.now();
  ids.forEach(function(i){busFor(i).list.forEach(function(d){var eta=(d.epoch*1000-now)/60000,leave=eta-times[i]-routeMargin;if(leave>=0)opts.push({i:i,eta:eta,leave:leave,line:d.line,epoch:d.epoch});});});
  opts.sort(function(a,b){return a.epoch-b.epoch;});return opts[0]||null;
 }
@@ -2575,5 +2575,40 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
 <script>
 (function(){function move(){var b=document.getElementById("pc-wifi-btn"),c=document.querySelector("#s1 .clockbox");if(b&&c&&b.parentNode!==c)c.appendChild(b);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",move);else move();})();
 </script>
+<style>
+/* Buses: jerarquía y distancias reales, compacto sin scroll */
+#app.pc-dash .bus{padding:10px 12px!important}
+#app.pc-dash .bus-heading{margin:0 0 6px!important}
+#app.pc-dash .bus-zone{padding:7px 9px 5px!important;margin-top:6px!important;border-radius:15px!important}
+#app.pc-dash .bus-zone-head{font-size:14px!important;line-height:1.15!important;margin:0 0 4px!important}
+#app.pc-dash #s1 .bus-stops{gap:5px!important}
+#app.pc-dash #s1 .bus-stops>div{padding:7px 9px 6px!important;border-radius:14px!important}
+#app.pc-dash .bus-route-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0 0 3px!important}
+#app.pc-dash .bus-route-title{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;flex:1!important}
+#app.pc-dash .bus-stop-name{font-size:14px!important;font-weight:850!important;color:#131926!important;white-space:nowrap}
+#app.pc-dash .bus-access{font-size:10.5px!important;font-weight:750!important;color:#52606a!important;background:rgba(38,52,63,.07);border-radius:999px;padding:3px 7px!important;white-space:nowrap}
+#app.pc-dash .dep-row{display:flex!important;align-items:center!important;gap:8px!important;padding:4px 0!important;border-top:1px solid rgba(19,25,38,.08)!important}
+#app.pc-dash .dep-line{flex:0 0 44px!important;min-width:44px!important;font-size:14px!important;padding:5px 4px!important;border-radius:9px!important}
+#app.pc-dash .dep-main{flex:1!important;min-width:0!important;font-size:13.5px!important;line-height:1.18!important}
+#app.pc-dash .dep-main b{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#app.pc-dash .dep-main small{display:block!important;font-size:10.5px!important;color:#5d6a72!important;margin-top:1px!important;white-space:nowrap}
+#app.pc-dash .dep-leave{flex:0 0 auto!important;font-size:11.5px!important;padding:5px 8px!important}
+#app.pc-dash .dep-next{opacity:.58!important}
+@media(max-width:768px){
+ #app.pc-dash .bus{padding:8px 9px!important}
+ #app.pc-dash .bus-zone{padding:5px 7px 3px!important;margin-top:5px!important}
+ #app.pc-dash .bus-zone-head{font-size:13px!important;margin-bottom:2px!important}
+ #app.pc-dash #s1 .bus-stops{gap:4px!important}
+ #app.pc-dash #s1 .bus-stops>div{padding:5px 7px 4px!important}
+ #app.pc-dash .bus-stop-name{font-size:12.5px!important}
+ #app.pc-dash .bus-access{font-size:9.5px!important;padding:2px 6px!important}
+ #app.pc-dash .dep-row{gap:6px!important;padding:3px 0!important}
+ #app.pc-dash .dep-line{flex-basis:38px!important;min-width:38px!important;font-size:12.5px!important;padding:4px 3px!important}
+ #app.pc-dash .dep-main{font-size:12px!important}
+ #app.pc-dash .dep-main small{font-size:9.5px!important}
+ #app.pc-dash .dep-leave{font-size:10.5px!important;padding:4px 7px!important}
+ #app.pc-dash .bus-state{font-size:10px!important;line-height:1.2!important;padding:1px 0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+}
+</style>
 </body>
 </html>
