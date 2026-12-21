@@ -646,25 +646,25 @@ export default {
       try {
         if (request.method === "GET" && !id) {
           const seedTasks = [
-            ["seed-archi-comedero","🐱 Rellenar comedero automático Archi · Alina","ARCHIBALD","2026-12-28","biweekly",1],
-            ["seed-archi-agua","🐱 Cambiar agua fuente Archi · Pedro","ARCHIBALD","2026-12-23","weekly",1],
-            ["seed-archi-bolsa","🐱 Vaciar bolsa arenero automático · Pedro","ARCHIBALD","2026-12-24","weekly",0],
-            ["seed-robot","🤖 Limpiar robot aspirador · Pedro","HOUSE","2026-12-22","every3",1],
-            ["seed-archi-arenero","🐱 Cambiar y limpiar arenero Archi · Pedro","ARCHIBALD","2027-01-03","biweekly",1],
-            ["seed-bano","🛁 Limpiar baño · Alina","HOUSE","2026-12-26","weekly",1],
-            ["seed-cocina","🍳 Limpiar cocina a fondo · Pedro","HOUSE","2026-12-26","weekly",1],
-            ["seed-suelos","🧹 Fregar suelos · Pedro","HOUSE","2026-12-27","weekly",1],
-            ["seed-polvo","✨ Quitar polvo salón y dormitorio · Alina","HOUSE","2026-12-27","weekly",0],
-            ["seed-sabanas","🛏️ Cambiar sábanas · Alina","HOUSE","2026-12-27","weekly",1],
-            ["seed-toallas","🧺 Cambiar toallas · Pedro","HOUSE","2026-12-24","weekly",1],
-            ["seed-lavadora-ropa","👕 Lavadora de ropa · Alina","HOUSE","2026-12-27","weekly",1],
-            ["seed-doblar","👚 Doblar y guardar ropa · Pedro","HOUSE","2026-12-27","weekly",1],
-            ["seed-compra","🛒 Compra grande · Juntos","ERRANDS","2026-12-27","weekly",0],
-            ["seed-nevera","🧊 Revisar nevera y caducidades · Alina","HOUSE","2026-12-22","weekly",0],
-            ["seed-plantas","🌿 Regar plantas · Alina","PLANTS","2026-12-23","weekly",0],
-            ["seed-filtro-fuente","🐱 Cambiar filtro fuente Archi · Pedro","ARCHIBALD","2027-01-05","monthly",0],
-            ["seed-stock-archi","🐱 Revisar comida y arena Archi y pedir · Alina","ARCHIBALD","2027-01-05","monthly",0],
-            ["seed-lavadora-limpieza","🧼 Limpiar lavadora · Pedro","HOUSE","2027-01-06","monthly",0]
+            ["seed-archi-comedero","🐱 Rellenar comedero automático Archi","ARCHIBALD","2026-12-28","biweekly",1],
+            ["seed-archi-agua","🐱 Cambiar agua fuente Archi","ARCHIBALD","2026-12-23","weekly",1],
+            ["seed-archi-bolsa","🐱 Vaciar bolsa arenero automático","ARCHIBALD","2026-12-24","weekly",0],
+            ["seed-robot","🤖 Limpiar robot aspirador","HOUSE","2026-12-22","every3",1],
+            ["seed-archi-arenero","🐱 Cambiar y limpiar arenero Archi","ARCHIBALD","2027-01-03","biweekly",1],
+            ["seed-bano","🛁 Limpiar baño","HOUSE","2026-12-26","weekly",1],
+            ["seed-cocina","🍳 Limpiar cocina a fondo","HOUSE","2026-12-26","weekly",1],
+            ["seed-suelos","🧹 Fregar suelos","HOUSE","2026-12-27","weekly",1],
+            ["seed-polvo","✨ Quitar polvo salón y dormitorio","HOUSE","2026-12-27","weekly",0],
+            ["seed-sabanas","🛏️ Cambiar sábanas","HOUSE","2026-12-27","weekly",1],
+            ["seed-toallas","🧺 Cambiar toallas","HOUSE","2026-12-24","weekly",1],
+            ["seed-lavadora-ropa","👕 Lavadora de ropa","HOUSE","2026-12-27","weekly",1],
+            ["seed-doblar","👚 Doblar y guardar ropa","HOUSE","2026-12-27","weekly",1],
+            ["seed-compra","🛒 Compra grande","ERRANDS","2026-12-27","weekly",0],
+            ["seed-nevera","🧊 Revisar nevera y caducidades","HOUSE","2026-12-22","weekly",0],
+            ["seed-plantas","🌿 Regar plantas","PLANTS","2026-12-23","weekly",0],
+            ["seed-filtro-fuente","🐱 Cambiar filtro fuente Archi","ARCHIBALD","2027-01-05","monthly",0],
+            ["seed-stock-archi","🐱 Revisar comida y arena Archi y pedir","ARCHIBALD","2027-01-05","monthly",0],
+            ["seed-lavadora-limpieza","🧼 Limpiar lavadora","HOUSE","2027-01-06","monthly",0]
           ];
           const seedNow = new Date().toISOString();
           for (const [sid,title,cat,due,rec,alt] of seedTasks) {
@@ -722,7 +722,7 @@ export default {
               if (current.recurrence === "monthly") { const day=d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+1); const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate(); d.setUTCDate(Math.min(day,last)); }
               const nextDate = d.toISOString().slice(0,10);
               await env.DB.prepare("INSERT INTO tasks (id,title,category,due_date,due_time,priority,recurrence,status,created_at,updated_at,subtasks) VALUES (?,?,?,?,?,?,?,'open',?,?,?)")
-                .bind(crypto.randomUUID(),(current.subtasks||"").includes("__alternate__")?(current.title.endsWith("· Alina")?current.title.replace(/· Alina$/,"· Pedro"):current.title.replace(/· Pedro$/,"· Alina")):current.title,current.category,nextDate,current.due_time || null,current.priority,current.recurrence,now,now,current.subtasks || "[]").run();
+                .bind(crypto.randomUUID(),(current.subtasks||"").includes("__alternate__")?(current.title.endsWith("")?current.title.replace(/· Alina$/,""):current.title.replace(/· Pedro$/,"")):current.title,current.category,nextDate,current.due_time || null,current.priority,current.recurrence,now,now,current.subtasks || "[]").run();
             }
           }
           if (Object.prototype.hasOwnProperty.call(body, "title")) {

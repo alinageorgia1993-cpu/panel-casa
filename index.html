@@ -1443,6 +1443,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){retu
 var TASKS_API="https://panel-casa.alinageorgia1993.workers.dev/api/tasks";
 var taskItems=[],taskView="today";
 function taskDate(d){var x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10);}
+function cleanTaskTitle(s){return String(s||"").replace(/\s*[·-]\s*(Alina|Pedro|Juntos|alternando)\s*$/i,"");}
 function taskEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function taskMessage(s){var e=$("tasks-message");if(e)e.textContent=s;}
 function taskRequest(url,options){
@@ -1485,7 +1486,7 @@ function taskRender(){
   }
   var done=t.status==="done",subs=(Array.isArray(t.subtasks)?t.subtasks:[]).filter(function(x){return x.title!=="__alternate__";});
   var recurrence=t.recurrence?({daily:" · diaria",every3:" · cada 3 días",weekly:" · semanal",biweekly:" · cada 2 semanas",monthly:" · mensual"}[t.recurrence]||""):"";
-  out+='<div class="task-row'+(done?' done':'')+'"><input type="checkbox" data-task-done="'+taskEsc(t.id)+'" '+(done?'checked':'')+' aria-label="Completar tarea"><div><div class="task-title">'+taskEsc(t.title)+'</div><div class="task-meta">'+taskEsc(t.category)+' · '+(t.due_date?taskEsc(t.due_date):"Sin fecha")+taskEsc(recurrence)+'</div></div><div class="task-priority">'+(t.priority==="high"?"ALTA":t.priority==="low"?"BAJA":"")+'</div><div class="task-actions">'+(!done?'<button type="button" data-task-edit="'+taskEsc(t.id)+'">Editar</button><button type="button" data-task-subadd="'+taskEsc(t.id)+'">＋ paso</button><button type="button" data-task-postpone="'+taskEsc(t.id)+'">Aplazar</button>':'')+'</div><button type="button" class="task-delete" data-task-delete="'+taskEsc(t.id)+'" aria-label="Eliminar tarea">×</button>';
+  out+='<div class="task-row'+(done?' done':'')+'"><input type="checkbox" data-task-done="'+taskEsc(t.id)+'" '+(done?'checked':'')+' aria-label="Completar tarea"><div><div class="task-title">'+taskEsc(cleanTaskTitle(t.title))+'</div><div class="task-meta">'+taskEsc(t.category)+' · '+(t.due_date?taskEsc(t.due_date):"Sin fecha")+taskEsc(recurrence)+'</div></div><div class="task-priority">'+(t.priority==="high"?"ALTA":t.priority==="low"?"BAJA":"")+'</div><div class="task-actions">'+(!done?'<button type="button" data-task-edit="'+taskEsc(t.id)+'">Editar</button><button type="button" data-task-subadd="'+taskEsc(t.id)+'">＋ paso</button><button type="button" data-task-postpone="'+taskEsc(t.id)+'">Aplazar</button>':'')+'</div><button type="button" class="task-delete" data-task-delete="'+taskEsc(t.id)+'" aria-label="Eliminar tarea">×</button>';
   if(subs.length){out+='<div class="task-subtasks">';subs.forEach(function(sub,n){out+='<label class="task-subtask'+(sub.done?' done':'')+'"><input type="checkbox" data-task-sub="'+taskEsc(t.id)+'" data-sub-index="'+n+'" '+(sub.done?'checked':'')+'><span>'+taskEsc(sub.title)+'</span></label>';});out+='</div>';}
   out+='</div>';
  });
@@ -1508,7 +1509,7 @@ $("tasks-list").addEventListener("change",function(e){
 $("tasks-list").addEventListener("click",function(e){
  var editId=e.target.getAttribute("data-task-edit"),addId=e.target.getAttribute("data-task-subadd"),postId=e.target.getAttribute("data-task-postpone"),deleteId=e.target.getAttribute("data-task-delete");
  if(editId){var t=taskItems.find(function(x){return x.id===editId;});if(!t)return;
-  var title=prompt("Nombre de la tarea:",t.title);if(title===null)return;if(!title.trim()){taskMessage("El nombre no puede estar vacío.");return;}
+  var title=prompt("Nombre de la tarea:",cleanTaskTitle(t.title));if(title===null)return;if(!title.trim()){taskMessage("El nombre no puede estar vacío.");return;}
   var category=prompt("Categoría (PLANTS, HOUSE, ERRANDS, ADMIN, ARCHIBALD, PERSONAL):",t.category);if(category===null)return;category=category.trim().toUpperCase();
   if(["PLANTS","HOUSE","ERRANDS","ADMIN","ARCHIBALD","PERSONAL"].indexOf(category)<0){taskMessage("Categoría no válida.");return;}
   var due=prompt("Fecha (AAAA-MM-DD) o vacío para quitarla:",t.due_date||"");if(due===null)return;if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){taskMessage("Fecha no válida. Usa AAAA-MM-DD.");return;}
@@ -1968,8 +1969,8 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
    .then(function(r){return r.json();}).then(function(data){
      var open=(data.tasks||[]).filter(function(t){return t.status!=="done";}).sort(function(a,b){return (a.due_date||"9999").localeCompare(b.due_date||"9999");});
      var top=open.slice(0,5),archi=open.filter(function(t){return t.category==="ARCHIBALD";}).slice(0,4);
-     document.getElementById("hogar-tasks").innerHTML=top.length?top.map(function(t){return "<li>"+fmt(t.due_date)+" · "+esc(t.title)+"</li>";}).join(""):"<li>Sin tareas pendientes</li>";
-     document.getElementById("hogar-archi").innerHTML=archi.length?archi.map(function(t){return "<li>"+fmt(t.due_date)+" · "+esc(t.title)+"</li>";}).join(""):"<li>Sin tareas de Archi</li>";
+     document.getElementById("hogar-tasks").innerHTML=top.length?top.map(function(t){return "<li>"+fmt(t.due_date)+" · "+esc(cleanTaskTitle(t.title))+"</li>";}).join(""):"<li>Sin tareas pendientes</li>";
+     document.getElementById("hogar-archi").innerHTML=archi.length?archi.map(function(t){return "<li>"+fmt(t.due_date)+" · "+esc(cleanTaskTitle(t.title))+"</li>";}).join(""):"<li>Sin tareas de Archi</li>";
    }).catch(function(){document.getElementById("hogar-tasks").innerHTML="<li>Abre Tasks para verlas</li>";document.getElementById("hogar-archi").innerHTML="<li>Comedero, fuente y arenero en Tasks</li>";});
  }
  load();setInterval(load,120000);
@@ -2849,7 +2850,7 @@ function cleanTitle(t){return String(t.title||"").replace(/\s*[·-]\s*(Alina|Ped
 function buildTaskWeek(){
  var shell=document.querySelector("#s3 .tasks-shell");if(!shell||document.getElementById("task-week"))return;
  var box=document.createElement("section");box.id="task-week";
- box.innerHTML='<h3>🗓️ Semana en casa</h3><div class="tw-sub">Checks por día · Alina, Pedro y Juntos. Marca aquí y se completa la tarea.</div><div class="tw-grid" id="tw-grid"><div class="tw-empty">Cargando semana…</div></div>';
+ box.innerHTML='<h3>🗓️ Semana en casa</h3><div class="tw-sub">Marca aquí y se completa la tarea. Los XP van a tu perfil.</div><div class="tw-grid" id="tw-grid"><div class="tw-empty">Cargando semana…</div></div>';
  var form=document.getElementById("task-form");shell.insertBefore(box,form||shell.firstChild);
  loadTaskWeek();
 }
@@ -3073,6 +3074,39 @@ h2{line-height:1.15}
  html body #s1 #rtxt{grid-column:2!important}
  html body #wicon{grid-row:1/3!important}
  html body #wgraph .wg-hours span:nth-child(2){display:none!important}
+}
+</style>
+<style id="mobile-fit-final">
+@media(max-width:768px){
+ html,body{overflow-x:hidden!important}
+ #app{padding:8px 8px 82px!important}
+ #s1{display:flex!important;flex-direction:column!important;gap:8px!important;height:calc(100dvh - 106px)!important;min-height:0!important;overflow:hidden!important}
+ #s1 .row.top{flex:0 0 118px!important;height:118px!important}
+ #s1 .clockbox,#s1 .side{min-height:0!important;height:118px!important;padding:10px!important}
+ #s1 .clockbox{padding-top:34px!important}
+ #s1 #time{font-size:36px!important}
+ #s1 #date{font-size:11px!important}
+ #s1 .hoy-ring,#s1 .today-ring{transform:scale(.82);transform-origin:left center}
+ #wicon{font-size:24px!important}
+ #s1 #temp{font-size:25px!important}
+ #s1 #rtxt{font-size:9.5px!important}
+ #wgraph svg{height:22px!important}
+ #s1 .row.mid{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;gap:8px!important}
+ #s1 .bus{flex:0 0 auto!important;padding:8px 9px!important;overflow:hidden!important}
+ #s1 .bus h2,#app.pc-dash .bus-heading h2{font-size:15px!important;margin:0!important}
+ .bus-zone{padding:5px 7px 3px!important;margin-top:5px!important}
+ .bus-zone-head{font-size:12.5px!important;margin-bottom:2px!important}
+ #bus1{display:none!important} /* WoensXL solo iPad; móvil Churchilllaan+BIC */
+ .dep-next{display:none!important}
+ .dep-row{padding:3px 0!important}
+ #busup{display:none!important}
+ #dom-compact{flex:1 1 auto!important;min-height:0!important;padding:8px 10px!important;overflow:hidden!important}
+ #dom-compact h2{font-size:15px!important}
+ #dom-compact .dc-grid{gap:5px!important;margin-top:6px!important}
+ #dom-compact .dc-row{min-height:30px!important;height:30px!important;font-size:12px!important;padding:4px 7px!important}
+ #hogar2{display:none!important}
+ #dom-compact .dc-grid{height:calc(100% - 28px)!important;grid-auto-rows:1fr!important;align-content:stretch!important}
+ #dom-compact .dc-row{height:auto!important;min-height:0!important}
 }
 </style>
 </body>
