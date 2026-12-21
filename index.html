@@ -937,7 +937,6 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
 </head>
 <body>
 <div id="night"><div id="ntime"></div></div>
-<div id="alarm">⏰ ¡Tiempo!<br><span style="font-size:26px">Toca para cerrar</span></div>
 <div id="app">
   <header class="glass-topbar"><div class="brand-mark">⌂</div><div class="brand-copy"><strong>Panel Casa</strong><span>Eindhoven</span></div><div class="topbar-spacer"></div><div class="system-pill"><i></i> PANEL CASA</div><div class="topbar-date" id="topbar-date"></div></header>
   <div id="s1" class="screen">
@@ -953,11 +952,8 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
   </div>
   <div id="s2" class="screen off">
     <div class="row" style="-webkit-flex:1;flex:1">
-      <div class="card shop"><h2>🛒 Lista de la compra · toca lo que falta</h2><div class="items" id="items"></div></div>
-      <div class="card tm"><h2>⏱️ Temporizador</h2><div id="tdisp">00:00</div>
-        <div class="tb" id="tpre"></div>
-        <div class="tb"><button id="tplus">+1 min</button><button class="stop" id="tstop">Parar</button></div>
-        <div style="margin-top:22px"><button class="clr" id="clr">Vaciar lista de la compra</button></div>
+      <div class="card shop"><h2>🛒 Lista de la compra · toca lo que falta</h2><div class="items" id="items"></div>
+        <div style="margin-top:16px"><button class="clr" id="clr">Vaciar lista de la compra</button></div>
       </div>
     </div>
   </div>
@@ -1623,22 +1619,6 @@ $("items").addEventListener("click",function(e){
 $("clr").addEventListener("click",function(){if(confirm("¿Vaciar la lista?")){sel={};ls("lista","{}");drawItems();}});
 drawItems();
 
-/* --- temporizador --- */
-var ac,tEnd=0,tInt=null,aInt=null;
-function ainit(){try{var C=window.AudioContext||window.webkitAudioContext;if(!ac&&C)ac=new C();if(ac&&ac.resume)ac.resume();}catch(e){}}
-function beep(){if(!ac)return;var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=0.3;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+0.3);}
-function tshow(s){$("tdisp").textContent=dos(Math.floor(s/60))+":"+dos(s%60);}
-function ttick(){var s=Math.ceil((tEnd-Date.now())/1000);if(s<=0){clearInterval(tInt);tInt=null;tshow(0);alarm();return;}tshow(s);}
-function tstart(sec){ainit();tEnd=Date.now()+sec*1000;clearInterval(tInt);tInt=setInterval(ttick,250);ttick();}
-function alarm(){var n=0;$("alarm").className="on";beep();clearInterval(aInt);aInt=setInterval(function(){beep();if(++n>8){clearInterval(aInt);}},1200);}
-$("alarm").addEventListener("click",function(){$("alarm").className="";clearInterval(aInt);});
-var pre=[1,3,5,10,15,30],ph="",q;
-for(q=0;q<pre.length;q++){ph+='<button data-m="'+pre[q]+'">'+pre[q]+' min</button>';}
-$("tpre").innerHTML=ph;
-$("tpre").addEventListener("click",function(e){var m=e.target.getAttribute("data-m");if(m)tstart(+m*60);});
-$("tplus").addEventListener("click",function(){if(tInt){tEnd+=60000;ttick();}else{tstart(60);}});
-$("tstop").addEventListener("click",function(){clearInterval(tInt);tInt=null;tshow(0);});
-
 /* --- pestañas --- */
 var tabs=document.querySelectorAll("#tabs button");
 for(q=0;q<tabs.length;q++){tabs[q].addEventListener("click",function(){
@@ -1702,45 +1682,10 @@ tick();setInterval(tick,5000);
 setTimeout(function(){routeRender();energyTile();},1000);
 rain();setInterval(rain,300000);
 startHermes();
-setInterval(function(){var active=document.activeElement;var editing=active&&/INPUT|TEXTAREA|SELECT/.test(active.tagName);if(!tInt&&!editing&&!document.querySelector('#alarm.on'))location.reload();},6*3600*1000);
+setInterval(function(){var active=document.activeElement;var editing=active&&/INPUT|TEXTAREA|SELECT/.test(active.tagName);if(!editing)location.reload();},6*3600*1000);
 })();
 </script>
 
-<!-- panel-wifi-qr-start -->
-<style>
-#pc-wifi-btn{position:fixed;bottom:20px;right:20px;z-index:9998;border:0;border-radius:20px;padding:15px;background:#e7ebf1;color:#253650;box-shadow:7px 7px 15px #adb8c6,-7px -7px 15px #fff;font:600 17px Arial;cursor:pointer}
-#pc-wifi-overlay[hidden],#pc-wifi-form[hidden]{display:none!important}#pc-wifi-overlay{position:fixed;inset:0;z-index:9999;background:#17253dbb;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Arial}
-#pc-wifi-card{background:#e7ebf1;border-radius:25px;padding:25px;max-width:360px;width:90vw;text-align:center;color:#263c56;box-shadow:10px 10px 20px #64758b}#pc-wifi-card input{box-sizing:border-box;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #aab8c9;font-size:16px}#pc-wifi-card button{padding:10px 15px;border:0;border-radius:12px;background:#cbdcf1;margin:5px;font-size:15px}#pc-wifi-qr{display:inline-block;background:white;padding:12px;border-radius:12px;margin:12px auto;min-height:200px;min-width:200px}#pc-wifi-card p{font-size:13px;color:#566a83}
-</style>
-<button id="pc-wifi-btn" type="button">Wi-Fi invitados</button>
-<div id="pc-wifi-overlay" hidden><div id="pc-wifi-card"><button id="pc-wifi-close" style="float:right">X</button><h2>Wi-Fi invitados</h2><p>Escanea para conectarte</p><div id="pc-wifi-qr"></div><div id="pc-wifi-ssid-label"></div><p id="pc-wifi-msg"></p><div id="pc-wifi-form" hidden><input id="pc-wifi-ssid" placeholder="Nombre de la red Wi-Fi"><input id="pc-wifi-pass" type="password" placeholder="Contraseña de invitados"><button id="pc-wifi-save">Guardar en este iPad</button></div><button id="pc-wifi-edit">Configurar</button></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-(function(){
-  function el(id){return document.getElementById(id)}
-  var key='panel-casa-guest-wifi-v1';
-  function escapeWifi(s){return String(s).replace(/([\\;,:\"])/g,'\\$1')}
-  function read(){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
-  function render(){
-    var cfg=read(),box=el('pc-wifi-qr'),msg=el('pc-wifi-msg');
-    box.innerHTML='';msg.textContent='';
-    if(!cfg||!cfg.ssid){el('pc-wifi-form').hidden=false;el('pc-wifi-ssid-label').textContent='Configura tu red de invitados';return}
-    el('pc-wifi-form').hidden=true;el('pc-wifi-ssid-label').textContent=cfg.ssid;
-    if(typeof QRCode==='undefined'){msg.textContent='No se ha cargado el generador QR. Comprueba la conexión a Internet.';return}
-    try{new QRCode(box,{text:'WIFI:T:WPA;S:'+escapeWifi(cfg.ssid)+';P:'+escapeWifi(cfg.pass)+';;',width:200,height:200,correctLevel:QRCode.CorrectLevel.M})}
-    catch(e){msg.textContent='No se pudo generar el código QR.'}
-  }
-  function init(){
-    el('pc-wifi-btn').onclick=function(e){if(e)e.preventDefault();el('pc-wifi-overlay').hidden=false;render()};
-    el('pc-wifi-close').onclick=function(){el('pc-wifi-overlay').hidden=true};
-    el('pc-wifi-overlay').onclick=function(e){if(e.target===this)this.hidden=true};
-    el('pc-wifi-edit').onclick=function(){var c=read();el('pc-wifi-ssid').value=c?c.ssid:'';el('pc-wifi-pass').value=c?c.pass:'';el('pc-wifi-form').hidden=false};
-    el('pc-wifi-save').onclick=function(){var n=el('pc-wifi-ssid').value.trim(),v=el('pc-wifi-pass').value;if(!n||!v){el('pc-wifi-msg').textContent='Introduce el nombre y la contraseña de invitados.';return}try{localStorage.setItem(key,JSON.stringify({ssid:n,pass:v}))}catch(e){el('pc-wifi-msg').textContent='Safari no permite guardar la configuración.';return}render()};
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-})();
-</script>
-<!-- panel-wifi-qr-end -->
 <script>
 (function(){
 function organize(){
@@ -1848,16 +1793,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <script>
 (function(){
- var items=["Registrar el chip de Archi a tu nombre","Imprimir fotos del moodboard 2027 cuando vayas a la oficina","Archi: confirmar variante N&D antes de pedir comida","Subir el burro de ropa de Paola del storage"];
- var i=0,bar=document.createElement("div");bar.id="hoy";
- bar.innerHTML="<b>Hoy en casa</b><span></span><button type=\"button\">Distancia</button>";
- document.body.appendChild(bar);
- var span=bar.getElementsByTagName("span")[0];
- function show(){span.textContent=items[i%items.length];i++;}
- show();setInterval(show,20000);
- bar.getElementsByTagName("button")[0].onclick=function(){
-   document.body.className=document.body.className.indexOf("distancia")>-1?document.body.className.replace(" distancia",""):document.body.className+" distancia";
- };
  /* anti burn-in: desplaza 2px cada 10 min */
  var shifts=[[0,0],[2,0],[2,2],[0,2]],k=0;
  setInterval(function(){k=(k+1)%4;var app=document.getElementById("app");if(app)app.style.webkitTransform="translate("+shifts[k][0]+"px,"+shifts[k][1]+"px)";},600000);
@@ -1877,41 +1812,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #pc-progress{font-size:22px;color:#8d98a8}
 </style>
 <div id="pc-fresh"><i></i><span>En vivo</span></div>
-<div id="pc-tools"><button type="button" id="pc-salgo">Salgo de casa</button><button type="button" id="pc-cierre">Cierre de casa</button></div>
-<div id="pc-check"><h2 id="pc-check-title"></h2><div id="pc-progress"></div><div id="pc-check-list"></div><button type="button" id="pc-check-close">Cerrar</button></div>
 <script>
 (function(){
- var LISTS={
-  salgo:{title:"Salir de casa",items:["Llaves y bolso","Ventanas cerradas","Basura si toca","Archi: agua y comida","Paraguas o abrigo según el clima"]},
-  cierre:{title:"Cierre de casa",items:["Cocina despejada","Salón reset","Ropa de mañana lista","Móvil cargando","Archi: agua y comida"]}
- };
- function el(id){return document.getElementById(id);}
- function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
- function state(key){try{return JSON.parse(localStorage.getItem("pc-"+key+"-"+today())||"[]");}catch(e){return[];}}
- function save(key,v){try{localStorage.setItem("pc-"+key+"-"+today(),JSON.stringify(v));}catch(e){}}
- function open(key){
-  var cfg=LISTS[key],done=state(key),list=el("pc-check-list");
-  el("pc-check-title").textContent=cfg.title;list.innerHTML="";
-  function progress(){var n=0,i;for(i=0;i<done.length;i++)if(done[i])n++;el("pc-progress").textContent=n+" de "+cfg.items.length+" hecho";}
-  cfg.items.forEach(function(text,i){
-   var lab=document.createElement("label"),box=document.createElement("input");
-   box.type="checkbox";box.checked=!!done[i];
-   box.onchange=function(){done[i]=box.checked;save(key,done);progress();};
-   lab.appendChild(box);lab.appendChild(document.createTextNode(text));list.appendChild(lab);
-  });
-  progress();el("pc-check").style.display="block";
- }
- el("pc-salgo").onclick=function(){open("salgo");};
- el("pc-cierre").onclick=function(){open("cierre");};
- el("pc-check-close").onclick=function(){el("pc-check").style.display="none";};
- /* Cierre nocturno automático 21:30, una vez al día */
- setInterval(function(){
-  var d=new Date(),flag="pc-cierre-auto-"+today();
-  if(d.getHours()===21&&d.getMinutes()===30&&!localStorage.getItem(flag)){
-   try{localStorage.setItem(flag,"1");}catch(e){}
-   open("cierre");
-  }
- },60000);
  /* Frescura: si la pestaña lleva >5 min sin tocarse y sin red, avisa */
  var last=Date.now();
  function fresh(){
@@ -2086,7 +1988,6 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  var s1=document.getElementById("s1");if(!s1)return;
  var card=document.createElement("div");card.className="card";card.id="hogar2";
  card.innerHTML='<h2>🏠 Hogar · Alina + Pedro</h2>'
-  +'<div style="font-size:13px;margin-bottom:6px">¿Quién está en casa?</div><div class="hogar-row" id="hogar-who"></div>'
   +'<div class="hogar-grid">'
   +'<div class="hogar-col"><h3>🛒 Compra compartida</h3><input type="text" id="hogar-compra" placeholder="Ej.: leche, huevos, arena de Archi"><div style="font-size:12px;margin-top:6px">Se guarda en este panel. La lista detallada sigue en Cocina.</div></div>'
   +'<div class="hogar-col"><h3>✓ Tareas repartidas</h3><label><input type="checkbox" data-h="t1"> Alina: cocina / compra</label><label><input type="checkbox" data-h="t2"> Pedro: basura / robot</label><label><input type="checkbox" data-h="t3"> Juntos: cierre de casa</label></div>'
@@ -2094,10 +1995,6 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   +'</div>';
  var papier=document.getElementById("papier");
  if(papier&&papier.parentNode===s1)s1.insertBefore(card,papier);else s1.appendChild(card);
- var who=["Alina","Pedro","Ambos","Fuera"],box=document.getElementById("hogar-who"),cur=ls("pc-hogar-who")||"";
- who.forEach(function(w){var b=document.createElement("button");b.type="button";b.textContent=w;if(w===cur)b.className="on";
-  b.onclick=function(){ls("pc-hogar-who",w);var bs=box.getElementsByTagName("button");for(var i=0;i<bs.length;i++)bs[i].className=bs[i].textContent===w?"on":"";};
-  box.appendChild(b);});
  var compra=document.getElementById("hogar-compra");compra.value=ls("pc-hogar-compra")||"";
  compra.oninput=function(){ls("pc-hogar-compra",compra.value);};
  var checks=card.getElementsByTagName("input");
