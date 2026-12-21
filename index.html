@@ -1614,7 +1614,7 @@ setInterval(function(){var active=document.activeElement;var editing=active&&/IN
 #pc-wifi-overlay[hidden],#pc-wifi-form[hidden]{display:none!important}#pc-wifi-overlay{position:fixed;inset:0;z-index:9999;background:#17253dbb;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Arial}
 #pc-wifi-card{background:#e7ebf1;border-radius:25px;padding:25px;max-width:360px;width:90vw;text-align:center;color:#263c56;box-shadow:10px 10px 20px #64758b}#pc-wifi-card input{box-sizing:border-box;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #aab8c9;font-size:16px}#pc-wifi-card button{padding:10px 15px;border:0;border-radius:12px;background:#cbdcf1;margin:5px;font-size:15px}#pc-wifi-qr{display:inline-block;background:white;padding:12px;border-radius:12px;margin:12px auto;min-height:200px;min-width:200px}#pc-wifi-card p{font-size:13px;color:#566a83}
 </style>
-<button id="pc-wifi-btn" type="button">Wi-Fi invitados</button>
+<button id="pc-wifi-btn" type="button">Connect to WIFI</button>
 <div id="pc-wifi-overlay" hidden><div id="pc-wifi-card"><button id="pc-wifi-close" style="float:right">X</button><h2>Wi-Fi invitados</h2><p>Escanea para conectarte</p><div id="pc-wifi-qr"></div><div id="pc-wifi-ssid-label"></div><p id="pc-wifi-msg"></p><div id="pc-wifi-form" hidden><input id="pc-wifi-ssid" placeholder="Nombre de la red Wi-Fi"><input id="pc-wifi-pass" type="password" placeholder="Contraseña de invitados"><button id="pc-wifi-save">Guardar en este iPad</button></div><button id="pc-wifi-edit">Configurar</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -2238,7 +2238,9 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function val(d,code){var a=(d&&d.status)||[],j;for(j=0;j<a.length;j++)if(a[j].code===code)return a[j].value;return undefined;}
   function find(keys,used){var j,k,hay;for(j=0;j<devices.length;j++){if(used[j])continue;hay=((devices[j].name||"")+" "+(devices[j].category||"")).toLowerCase();for(k=0;k<keys.length;k++)if(hay.indexOf(keys[k])>-1){used[j]=true;return devices[j];}}return null;}
-  function btn(label,state,cls,dis,attrs){return '<button type="button" class="'+cls+'"'+(dis?' disabled':'')+' '+attrs+'><span class="dc-dot"></span>'+esc(label)+'<small>'+esc(state)+'</small></button>';}
+  function btn(label,state,cls,dis,attrs){var on=cls.indexOf("is-on")>-1;return '<button type="button" class="dc-row '+cls+'"'+(dis?' disabled':'')+' '+attrs+' aria-pressed="'+(on?"true":"false")+'"><span class="dc-label">'+esc(label)+'</span><span class="ios-switch'+(on?" on":"")+'" aria-hidden="true"><span class="ios-knob"></span></span></button>';}
+  function actionBtn(label,action,cls,dis,attrs){return '<button type="button" class="dc-row dc-action '+cls+'"'+(dis?' disabled':'')+' '+attrs+'><span class="dc-label">'+esc(label)+'</span><span class="dc-pill">'+esc(action)+'</span></button>';}
+  function doorBtn(label,state,cls){return '<div class="dc-row dc-door '+cls+'" role="status"><span class="dc-label">'+esc(label)+'</span><span class="dc-pill door-pill">'+esc(state)+'</span></div>';}
   function render(){
    var used={},out="",j,d,cur,state;
    for(j=0;j<4;j++){d=find(["tapo","p110"],used);cur=d?val(d,"switch"):undefined;
@@ -2246,12 +2248,12 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
     out+=btn("Tapo "+(j+1),state,cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tapo")+'" data-code="switch"');
    }
    d=find(["lord archibald wc","arenero","litter","msp"],used);cur=d?val(d,"switch"):undefined;
-   out+=btn("Arenero Archi",!d?"Sin conectar":"Limpiar",cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="switch" data-confirm="¿Activar la limpieza del arenero de Archi ahora?"');
+   out+=actionBtn("Arenero",!d?"—":"Limpiar",cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="switch" data-confirm="¿Activar la limpieza del arenero de Archi ahora?"');
    d=find(["comida lord archibald","comedero","feeder","cwwsq"],used);
-   out+=btn("Comida Archi",!d?"Sin conectar":"1 ración","",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="manual_feed" data-value="1" data-confirm="¿Dar una ración de comida a Archi ahora?"');
+   out+=actionBtn("Comida",!d?"—":"1 ración","",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="manual_feed" data-value="1" data-confirm="¿Dar una ración de comida a Archi ahora?"');
    d=find(["puerta de la entrada","mcs","door","sensor puerta"],used);cur=d?val(d,"doorcontact_state"):undefined;
    state=!d?"Sin conectar":(cur===true?"Abierta":(cur===false?"Cerrada":"Sin estado"));
-   out+=btn("Puerta",state,cur===true?"is-alert":(cur===false?"is-closed":""),true,'');
+   out+=doorBtn("Puerta",state,cur===true?"is-alert":(cur===false?"is-closed":""));
    document.getElementById("dc-grid").innerHTML=out;
    document.getElementById("dc-note").textContent=msg||loadError||(tapoDetail?"Tapo: "+tapoDetail:"");
    document.getElementById("dc-note").title=document.getElementById("dc-note").textContent;
@@ -2337,6 +2339,48 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  #app.pc-dash #hogar2{padding:7px 10px!important}
 }
 @media(max-width:768px){#app.pc-dash #hogar2{display:none!important}}
+</style>
+<style>
+/* Interruptores iOS compactos */
+#dom-compact{padding:10px 12px!important}
+#dom-compact .dc-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 8px!important;margin-top:7px!important}
+#dom-compact .dc-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;min-height:34px!important;height:34px!important;padding:4px 6px 4px 10px!important;margin:0!important;border:0!important;border-radius:10px!important;background:#fff!important;color:#26343f!important;font-size:13px!important;font-weight:650!important;text-align:left!important;box-shadow:inset 0 0 0 1px rgba(38,52,63,.07)}
+#dom-compact .dc-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dom-compact .ios-switch{position:relative;flex:0 0 42px;width:42px;height:24px;border-radius:999px;background:#d8d8dc;transition:background .18s ease}
+#dom-compact .ios-switch.on{background:#34c759}
+#dom-compact .ios-knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.22);transition:left .18s ease}
+#dom-compact .ios-switch.on .ios-knob{left:20px}
+#dom-compact button[disabled]{opacity:.55!important}
+#dom-compact .dc-pill{flex:0 0 auto;padding:4px 8px;border-radius:999px;background:#e7ded2;color:#4a3a2d;font-size:11px;font-weight:750;line-height:1;white-space:nowrap}
+#dom-compact .dc-action:not([disabled]) .dc-pill{background:#26343f;color:#fff}
+#dom-compact .dc-door.is-closed .door-pill{background:#34c759;color:#fff}
+#dom-compact .dc-door.is-alert .door-pill{background:#ff3b30;color:#fff}
+@media(max-width:768px){
+ #app.pc-dash #dom-compact .dc-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #dom-compact{padding:8px 10px!important}
+ #dom-compact .dc-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 7px!important}
+ #dom-compact .dc-row{min-height:32px!important;height:32px!important;font-size:12px!important;padding-left:8px!important}
+ #dom-compact .ios-switch{flex-basis:38px;width:38px;height:22px}
+ #dom-compact .ios-knob{width:18px;height:18px}
+ #dom-compact .ios-switch.on .ios-knob{left:18px}
+ #dom-compact .dc-pill{font-size:10.5px;padding:4px 7px}
+}
+@media(max-width:768px){
+ #app.pc-dash #s1 .row.top{height:62px!important;flex:0 0 62px!important}
+ #app.pc-dash #s1 #time{font-size:30px!important;line-height:32px!important}
+ #app.pc-dash #s1 .bus{padding:8px 10px!important}
+ #app.pc-dash .bus-zone{padding:5px 7px!important;margin-top:5px!important}
+ #app.pc-dash .dep-main{font-size:11.5px!important}
+ #app.pc-dash .dep-main small{font-size:10px!important}
+ #dom-compact .dc-row{min-height:30px!important;height:30px!important}
+}
+@media(max-width:768px){
+ #app.pc-dash .dep-main small{display:none!important}
+ #app.pc-dash .bus-zone-head{font-size:13px!important}
+ #app.pc-dash .bus-zone-note{font-size:10px!important}
+ #app.pc-dash #s1 .bus h2{font-size:15px!important}
+ #dom-compact h2{font-size:14px!important}
+}
 </style>
 </body>
 </html>
