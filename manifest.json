@@ -1,0 +1,32 @@
+{
+ "background_color": "#e9e3da",
+ "description": "Panel de casa de Alina: reloj, clima, autobuses, agenda, tareas y domótica.",
+ "display": "standalone",
+ "icons": [
+  {
+   "purpose": "any",
+   "sizes": "192x192",
+   "src": "/icons/icon-192.png",
+   "type": "image/png"
+  },
+  {
+   "purpose": "any",
+   "sizes": "512x512",
+   "src": "/icons/icon-512.png",
+   "type": "image/png"
+  },
+  {
+   "purpose": "maskable",
+   "sizes": "512x512",
+   "src": "/icons/icon-512.png",
+   "type": "image/png"
+  }
+ ],
+ "lang": "es",
+ "name": "Panel Casa",
+ "orientation": "portrait",
+ "scope": "/",
+ "short_name": "Panel Casa",
+ "start_url": "/",
+ "theme_color": "#e9e3da"
+}
