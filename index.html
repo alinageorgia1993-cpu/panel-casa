@@ -1686,6 +1686,41 @@ setInterval(function(){var active=document.activeElement;var editing=active&&/IN
 })();
 </script>
 
+<!-- panel-wifi-qr-start -->
+<style>
+#pc-wifi-btn{position:fixed;bottom:20px;right:20px;z-index:9998;border:0;border-radius:20px;padding:15px;background:#e7ebf1;color:#253650;box-shadow:7px 7px 15px #adb8c6,-7px -7px 15px #fff;font:600 17px Arial;cursor:pointer}
+#pc-wifi-overlay[hidden],#pc-wifi-form[hidden]{display:none!important}#pc-wifi-overlay{position:fixed;inset:0;z-index:9999;background:#17253dbb;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Arial}
+#pc-wifi-card{background:#e7ebf1;border-radius:25px;padding:25px;max-width:360px;width:90vw;text-align:center;color:#263c56;box-shadow:10px 10px 20px #64758b}#pc-wifi-card input{box-sizing:border-box;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #aab8c9;font-size:16px}#pc-wifi-card button{padding:10px 15px;border:0;border-radius:12px;background:#cbdcf1;margin:5px;font-size:15px}#pc-wifi-qr{display:inline-block;background:white;padding:12px;border-radius:12px;margin:12px auto;min-height:200px;min-width:200px}#pc-wifi-card p{font-size:13px;color:#566a83}
+</style>
+<button id="pc-wifi-btn" type="button">Wi-Fi invitados</button>
+<div id="pc-wifi-overlay" hidden><div id="pc-wifi-card"><button id="pc-wifi-close" style="float:right">X</button><h2>Wi-Fi invitados</h2><p>Escanea para conectarte</p><div id="pc-wifi-qr"></div><div id="pc-wifi-ssid-label"></div><p id="pc-wifi-msg"></p><div id="pc-wifi-form" hidden><input id="pc-wifi-ssid" placeholder="Nombre de la red Wi-Fi"><input id="pc-wifi-pass" type="password" placeholder="Contraseña de invitados"><button id="pc-wifi-save">Guardar en este iPad</button></div><button id="pc-wifi-edit">Configurar</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+  function el(id){return document.getElementById(id)}
+  var key='panel-casa-guest-wifi-v1';
+  function escapeWifi(s){return String(s).replace(/([\\;,:\"])/g,'\\$1')}
+  function read(){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
+  function render(){
+    var cfg=read(),box=el('pc-wifi-qr'),msg=el('pc-wifi-msg');
+    box.innerHTML='';msg.textContent='';
+    if(!cfg||!cfg.ssid){el('pc-wifi-form').hidden=false;el('pc-wifi-ssid-label').textContent='Configura tu red de invitados';return}
+    el('pc-wifi-form').hidden=true;el('pc-wifi-ssid-label').textContent=cfg.ssid;
+    if(typeof QRCode==='undefined'){msg.textContent='No se ha cargado el generador QR. Comprueba la conexión a Internet.';return}
+    try{new QRCode(box,{text:'WIFI:T:WPA;S:'+escapeWifi(cfg.ssid)+';P:'+escapeWifi(cfg.pass)+';;',width:200,height:200,correctLevel:QRCode.CorrectLevel.M})}
+    catch(e){msg.textContent='No se pudo generar el código QR.'}
+  }
+  function init(){
+    el('pc-wifi-btn').onclick=function(e){if(e)e.preventDefault();el('pc-wifi-overlay').hidden=false;render()};
+    el('pc-wifi-close').onclick=function(){el('pc-wifi-overlay').hidden=true};
+    el('pc-wifi-overlay').onclick=function(e){if(e.target===this)this.hidden=true};
+    el('pc-wifi-edit').onclick=function(){var c=read();el('pc-wifi-ssid').value=c?c.ssid:'';el('pc-wifi-pass').value=c?c.pass:'';el('pc-wifi-form').hidden=false};
+    el('pc-wifi-save').onclick=function(){var n=el('pc-wifi-ssid').value.trim(),v=el('pc-wifi-pass').value;if(!n||!v){el('pc-wifi-msg').textContent='Introduce el nombre y la contraseña de invitados.';return}try{localStorage.setItem(key,JSON.stringify({ssid:n,pass:v}))}catch(e){el('pc-wifi-msg').textContent='Safari no permite guardar la configuración.';return}render()};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<!-- panel-wifi-qr-end -->
 <script>
 (function(){
 function organize(){
