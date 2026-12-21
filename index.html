@@ -2056,6 +2056,8 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
    .catch(function(){configured=false;devices=[];loadError="Sin respuesta del panel. Revisa tu conexi\u00f3n.";render();});
   }
   card.addEventListener("click",function(e){
+   var rn=e.target.getAttribute&&e.target.getAttribute("data-rename");
+   if(rn){e.preventDefault();e.stopPropagation();var cur2=deviceNames[rn]||"";var nm=window.prompt("Nombre para este enchufe:",cur2);if(nm&&nm.trim()){deviceNames[rn]=nm.trim().slice(0,40);try{localStorage.setItem("device-names",JSON.stringify(deviceNames));}catch(err){}render();fetch(BASE+"/api/home/name",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device_id:rn,name:deviceNames[rn]})}).catch(function(){});}return;}
    var t=e.target;while(t&&t!==card&&t.tagName!=="BUTTON")t=t.parentNode;
    if(!t||t.disabled||busy||!t.getAttribute("data-i"))return;
    var d=tapos()[+t.getAttribute("data-i")];if(!d)return;
@@ -2240,18 +2242,21 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   var tabs=document.querySelectorAll("#tabs button"),i;
   for(i=0;i<tabs.length;i++)tabs[i].addEventListener("click",function(){setTimeout(setDash,0);});
   setDash();
-  var devices=[],configured=false,busy=false,loadError="",tapoDetail=null,msg="";
+  var devices=[],configured=false,busy=false,loadError="",tapoDetail=null,msg="",deviceNames={};try{deviceNames=JSON.parse(localStorage.getItem("device-names")||"{}");}catch(e){}
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function val(d,code){var a=(d&&d.status)||[],j;for(j=0;j<a.length;j++)if(a[j].code===code)return a[j].value;return undefined;}
   function find(keys,used){var j,k,hay;for(j=0;j<devices.length;j++){if(used[j])continue;hay=((devices[j].name||"")+" "+(devices[j].category||"")).toLowerCase();for(k=0;k<keys.length;k++)if(hay.indexOf(keys[k])>-1){used[j]=true;return devices[j];}}return null;}
-  function btn(label,state,cls,dis,attrs){var on=cls.indexOf("is-on")>-1;return '<button type="button" class="dc-row '+cls+'"'+(dis?' disabled':'')+' '+attrs+' aria-pressed="'+(on?"true":"false")+'"><span class="dc-label">'+esc(label)+'</span><span class="ios-switch'+(on?" on":"")+'" aria-hidden="true"><span class="ios-knob"></span></span></button>';}
+  function btn(label,state,cls,dis,attrs){var on=cls.indexOf("is-on")>-1;return '<button type="button" class="dc-row '+cls+'"'+(dis?' disabled':'')+' '+attrs+' aria-pressed="'+(on?"true":"false")+'"><span class="dc-label">'+label+'</span><span class="ios-switch'+(on?" on":"")+'" aria-hidden="true"><span class="ios-knob"></span></span></button>';}
   function actionBtn(label,action,cls,dis,attrs){return '<button type="button" class="dc-row dc-action '+cls+'"'+(dis?' disabled':'')+' '+attrs+'><span class="dc-label">'+esc(label)+'</span><span class="dc-pill">'+esc(action)+'</span></button>';}
   function doorBtn(label,state,cls){return '<div class="dc-row dc-door '+cls+'" role="status"><span class="dc-label">'+esc(label)+'</span><span class="dc-pill door-pill">'+esc(state)+'</span></div>';}
   function render(){
    var used={},out="",j,d,cur,state;
    for(j=0;j<4;j++){d=find(["tapo","p110"],used);cur=d?val(d,"switch"):undefined;
-    state=!configured?"Sin conectar":(!d?(tapoDetail?"Error Tapo":"Sin conectar"):(cur===true?"Encendido":(cur===false?"Apagado":"Tocar")));
-    out+=btn("Tapo "+(j+1),state,cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tapo")+'" data-code="switch"');
+    var offline=!!(d&&d.error),alias=d&&d.name&&!/^Tapo\s+P?\d+$/i.test(d.name)?d.name:null;
+    var label=esc((d&&deviceNames[d.id])||alias||("Tapo "+(j+1)));
+    state=!configured?"Sin conectar":(!d?(tapoDetail?"Error Tapo":"Sin conectar"):(offline?"Sin conexión":(cur===true?"Encendido":(cur===false?"Apagado":"Tocar"))));
+    out+=btn(label+(d?' <span class="dc-edit" data-rename="'+esc(d.id)+'" title="Cambiar nombre">✎</span>':""),state,cur===true?"is-on":"",!configured||!d||busy||offline,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tapo")+'" data-code="switch" title="'+esc(offline&&d.error?(d.error.message+" ("+d.error.code+")"):state)+'"');
+    if(offline&&!msg)msg=((d&&deviceNames[d.id])||alias||("Tapo "+(j+1)))+": "+(d.error.message||"sin conexión")+(d.error.code?" ("+d.error.code+")":"")+" · revisa que esté enchufado y en Wi-Fi 2,4 GHz";
    }
    d=find(["lord archibald wc","arenero","litter","msp"],used);cur=d?val(d,"switch"):undefined;
    out+=actionBtn("Arenero",!d?"—":"Limpiar",cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="switch" data-confirm="¿Activar la limpieza del arenero de Archi ahora?"');
@@ -2275,10 +2280,12 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   function load(){
    fetch(BASE+"/api/home",{cache:"no-store",headers:{"Accept":"application/json"}})
    .then(function(r){return r.json().then(function(j){return {ok:r.ok,body:j};});})
-   .then(function(res){var d=res.body||{};configured=!!(res.ok&&d.status==="OK");devices=configured&&d.devices?d.devices:[];tapoDetail=d.tapo_error_detail?detail(d.tapo_error_detail):null;loadError="";if(!res.ok)loadError=d.error==="HOME_NETWORK_ONLY"?"Solo desde Wi-Fi de casa":("Error: "+(d.message||d.error||"sin respuesta"));render();})
+   .then(function(res){var d=res.body||{};configured=!!(res.ok&&d.status==="OK");devices=configured&&d.devices?d.devices:[];tapoDetail=d.tapo_error_detail?detail(d.tapo_error_detail):null;if(d.device_names){deviceNames=d.device_names;try{localStorage.setItem("device-names",JSON.stringify(deviceNames));}catch(e){}}loadError="";if(!res.ok)loadError=d.error==="HOME_NETWORK_ONLY"?"Solo desde Wi-Fi de casa":("Error: "+(d.message||d.error||"sin respuesta"));render();})
    .catch(function(){configured=false;devices=[];loadError="Sin respuesta";render();});
   }
   card.addEventListener("click",function(e){
+   var rn=e.target.getAttribute&&e.target.getAttribute("data-rename");
+   if(rn){e.preventDefault();e.stopPropagation();var cur2=deviceNames[rn]||"";var nm=window.prompt("Nombre para este enchufe:",cur2);if(nm&&nm.trim()){deviceNames[rn]=nm.trim().slice(0,40);try{localStorage.setItem("device-names",JSON.stringify(deviceNames));}catch(err){}render();fetch(BASE+"/api/home/name",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device_id:rn,name:deviceNames[rn]})}).catch(function(){});}return;}
    var t=e.target;while(t&&t!==card&&t.tagName!=="BUTTON")t=t.parentNode;
    if(!t||t.disabled||busy)return;var dev=t.getAttribute("data-dev"),code=t.getAttribute("data-code");if(!dev||!code)return;
    var c=t.getAttribute("data-confirm");if(c&&!window.confirm(c))return;
@@ -3107,6 +3114,123 @@ h2{line-height:1.15}
  #hogar2{display:none!important}
  #dom-compact .dc-grid{height:calc(100% - 28px)!important;grid-auto-rows:1fr!important;align-content:stretch!important}
  #dom-compact .dc-row{height:auto!important;min-height:0!important}
+}
+</style>
+<style id="mobile-fit-v2">
+#dom-compact .dc-edit{opacity:.55;font-size:11px;padding:2px 3px}
+#dom-compact .dc-note{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
+@media(max-width:768px){
+ #app{padding:6px 8px 76px!important}
+ #tabs{height:58px!important;bottom:6px!important;border-radius:20px!important}
+ #tabs button{height:46px!important;min-height:46px!important;font-size:11.5px!important}
+ #s1{gap:6px!important;height:calc(100dvh - 82px)!important}
+ #s1 .row.top{flex:0 0 100px!important;height:100px!important;gap:7px!important}
+ #s1 .clockbox,#s1 .side{height:100px!important;padding:8px 10px!important;border-radius:18px!important}
+ #s1 .clockbox{padding-top:30px!important}
+ #pc-wifi-btn{top:6px!important;right:6px!important;height:23px!important;min-height:23px!important;font-size:9px!important;line-height:21px!important;padding:0 7px!important}
+ #s1 #time{font-size:33px!important}
+ #s1 #date{font-size:10.5px!important;margin-top:1px!important}
+ #s1 #tarif{margin-top:3px!important;font-size:10px!important}
+ #s1 .weather-main{grid-template-columns:24px minmax(0,1fr)!important;column-gap:6px!important}
+ #wicon{font-size:21px!important}
+ #s1 #temp{font-size:23px!important}
+ #s1 #rtxt{font-size:9px!important;line-height:1.2!important}
+ #wgraph{margin-top:4px!important;padding:3px 5px 1px!important}
+ #wgraph svg{height:17px!important}
+ #wgraph .wg-hours{font-size:7.5px!important}
+ #s1 .row.mid{gap:6px!important}
+ #s1 .bus{padding:7px 8px!important;border-radius:18px!important}
+ #s1 .bus h2{font-size:14px!important}
+ .bus-live{display:none!important}
+ .bus-zone{padding:4px 6px 2px!important;margin-top:4px!important;border-radius:13px!important}
+ .bus-zone-head{font-size:11.5px!important;margin-bottom:1px!important}
+ .bus-zone-note{font-size:9px!important}
+ #s1 .bus-route-title{font-size:12px!important}
+ .bus-access{font-size:9.5px!important}
+ .dep-row{padding:2px 0!important;gap:8px!important}
+ .dep-line{min-width:42px!important;font-size:13px!important;padding:4px 6px!important;border-radius:9px!important}
+ .dep-main{font-size:13px!important;line-height:1.25!important}
+ .dep-main small{font-size:10.5px!important}
+ .dep-sal{font-size:11px!important;padding:4px 8px!important}
+ #dom-compact{padding:7px 9px!important;border-radius:18px!important}
+ #dom-compact h2{font-size:14px!important}
+ #dom-compact .dc-note{font-size:9.5px!important;max-width:62%!important}
+ #dom-compact .dc-grid{gap:4px!important;margin-top:5px!important}
+ #dom-compact .dc-row{min-height:27px!important;font-size:11.5px!important;padding:3px 6px 3px 8px!important;border-radius:9px!important}
+ #dom-compact .ios-switch{flex-basis:36px!important;width:36px!important;height:20px!important}
+ #dom-compact .ios-knob{width:16px!important;height:16px!important}
+ #dom-compact .ios-switch.on .ios-knob{left:18px!important}
+ #dom-compact .dc-pill{font-size:9.5px!important;padding:3px 6px!important}
+}
+@media(max-width:768px) and (min-height:800px){
+ #s1 .row.top{flex-basis:112px!important;height:112px!important}
+ #s1 .clockbox,#s1 .side{height:112px!important}
+ #s1 #time{font-size:37px!important}
+ #dom-compact .dc-row{min-height:31px!important;font-size:12px!important}
+}
+@media(max-width:768px){
+ html body #app.pc-dash #s1 .row.top{height:104px!important;min-height:104px!important;max-height:104px!important;flex:0 0 104px!important}
+ html body #app.pc-dash #s1 .clockbox,html body #app.pc-dash #s1 .side{height:104px!important;min-height:104px!important;max-height:104px!important}
+ #s1 .bus-group{padding:2px 4px!important}
+ .bus-route-head{margin:0!important}
+ .dep-row{padding:1px 0!important}
+ #dom-compact .dc-grid{height:auto!important;grid-auto-rows:30px!important;align-content:start!important}
+ #dom-compact .dc-row{height:30px!important;min-height:30px!important}
+ #s1 .row.mid{flex:0 0 auto!important}
+ #dom-compact{flex:0 0 auto!important}
+}
+@media(max-width:768px) and (min-height:800px){
+ html body #app.pc-dash #s1 .row.top{height:116px!important;min-height:116px!important;max-height:116px!important;flex-basis:116px!important}
+ html body #app.pc-dash #s1 .clockbox,html body #app.pc-dash #s1 .side{height:116px!important;min-height:116px!important;max-height:116px!important}
+ #dom-compact .dc-grid{grid-auto-rows:34px!important}
+ #dom-compact .dc-row{height:34px!important;min-height:34px!important}
+}
+@media(max-width:768px){
+ html body #s1 .weather-main{grid-template-columns:auto minmax(0,1fr)!important;row-gap:1px!important}
+ html body #wicon{grid-row:auto!important;font-size:17px!important;white-space:nowrap!important;line-height:1.2!important}
+ html body #wicon small{font-size:9px!important}
+ html body #s1 #temp{grid-column:2!important}
+ html body #s1 #rtxt{grid-column:1/3!important}
+ #dom-compact .dc-grid{grid-auto-rows:28px!important}
+ #dom-compact .dc-row{height:28px!important;min-height:28px!important}
+ .bus-zone{padding-bottom:1px!important}
+}
+@media(max-width:768px){
+ html body #app.pc-dash #dom-compact .dc-grid{grid-auto-rows:28px!important}
+ html body #app.pc-dash #dom-compact .dc-row,html body #app.pc-dash #dom-compact button{height:28px!important;min-height:28px!important}
+}
+@media(max-width:768px) and (min-height:800px){
+ html body #app.pc-dash #dom-compact .dc-grid{grid-auto-rows:34px!important}
+ html body #app.pc-dash #dom-compact .dc-row,html body #app.pc-dash #dom-compact button{height:34px!important;min-height:34px!important}
+}
+@media(max-width:768px){
+ html body #app.pc-dash #s1 .row.mid{flex:0 0 auto!important;height:auto!important}
+ html body #app.pc-dash #s1 .bus{flex:0 0 auto!important;height:auto!important}
+ html body #app.pc-dash #dom-compact{flex:0 0 auto!important;height:auto!important;margin-top:0!important}
+}
+@media(max-width:768px){
+ .bus-heading{margin:0!important;min-height:0!important}
+ #s1 .bus h2{font-size:13px!important;line-height:1.2!important}
+ .bus-zone{margin-top:3px!important;padding:3px 6px 1px!important}
+ .bus-zone-head{font-size:11px!important;line-height:1.25!important}
+ #s1 .bus-stops>div{padding:3px 6px!important}
+ #s1 .bus-route-title{font-size:11.5px!important;line-height:1.25!important}
+ .dep-line{padding:3px 6px!important;font-size:12px!important}
+ .dep-main{font-size:12px!important}
+ .dep-main small{font-size:10px!important}
+}
+@media(max-width:768px){
+ html body #app.pc-dash .bus-heading{margin:0!important;min-height:0!important}
+ html body #app.pc-dash #s1 .bus h2{font-size:13px!important;line-height:1.2!important;margin:0!important}
+ html body #app.pc-dash .bus-zone{margin-top:3px!important;padding:3px 6px 1px!important}
+ html body #app.pc-dash .bus-zone-head{font-size:11px!important;line-height:1.25!important;margin:0!important}
+ html body #app.pc-dash #s1 .bus-stops>div{padding:3px 6px!important}
+ html body #app.pc-dash #s1 .bus-route-title{font-size:11.5px!important;line-height:1.25!important}
+ html body #app.pc-dash .dep-row{padding:1px 0!important}
+ html body #app.pc-dash .dep-line{padding:3px 6px!important;font-size:12px!important}
+ html body #app.pc-dash .dep-main{font-size:12px!important;line-height:1.2!important}
+ html body #app.pc-dash .dep-main small{font-size:10px!important}
+ html body #app.pc-dash #s1 .bus{padding:6px 8px!important}
 }
 </style>
 </body>

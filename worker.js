@@ -286,7 +286,11 @@ const tapoListRaw = async (env) => {
 const tapoPassthroughOnce = async (env, device, request) => {
   const server = new URL(String(device.appServerUrl || tapoCache.base || tapoBases(env)[0]));
   if (server.protocol !== "https:" || !/(^|\.)tplinkcloud\.com$/i.test(server.hostname)) throw new Error("TAPO_BAD_SERVER");
-  const data = await tapoFetchJson(server.toString() + (server.search ? "&" : "?") + "token=" + encodeURIComponent(await tapoToken(env)),
+  /* El token es de la region donde se hizo login: si el enchufe vive en
+     otro servidor, login ahi (una vez, cacheado) en vez de reintentar. */
+  const serverBase = server.origin + "/";
+  if (!tapoCache.token || tapoCache.base !== serverBase || Date.now() >= tapoCache.expires) await tapoLogin(env, serverBase);
+  const data = await tapoFetchJson(server.toString() + (server.search ? "&" : "?") + "token=" + encodeURIComponent(tapoCache.token),
     { method: "passthrough", params: { deviceId: device.deviceId, requestData: JSON.stringify(request) } }, "passthrough");
   let inner = data.result && data.result.responseData;
   if (typeof inner === "string") { try { inner = JSON.parse(inner); } catch (_) { inner = null; } }
@@ -323,7 +327,7 @@ const tapoDevicesPublic = async (env) => {
     } else if (infoError) {
       out.error = tapoErrorDetail(infoError);
     }
-    const energy = await tapoPassthrough(env, d, { method: "get_energy_usage" }).catch(() => null);
+    const energy = infoError ? null : await tapoPassthrough(env, d, { method: "get_energy_usage" }).catch(() => null);
     if (energy && (energy.current_power != null || energy.month_energy != null || energy.today_energy != null)) {
       out.energy = {
         power_w: energy.current_power != null ? Math.round(Number(energy.current_power) / 10) / 100 : null,
@@ -369,6 +373,14 @@ const handleTapo = async (request, env, url, origin) => {
   }
 };
 
+const deviceNames = async (env) => {
+  if (!env.DB) return {};
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS device_names (device_id TEXT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+    const rows = await env.DB.prepare("SELECT device_id,name FROM device_names").all();
+    const out = {}; for (const r of (rows.results || [])) out[r.device_id] = r.name; return out;
+  } catch (_) { return {}; }
+};
 const handleHome = async (request, env, url, origin) => {
   if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
   if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
@@ -393,7 +405,17 @@ const handleHome = async (request, env, url, origin) => {
       catch (e) { tapoError = true; tapoErrorInfo = tapoErrorDetail(e); }
     }
     const anyConfigured = tuyaConfigured(env) || tapoConfigured(env);
-    return jsonResponse({ configured: anyConfigured, status: anyConfigured ? "OK" : "NOT_CONFIGURED", tuya_configured: tuyaConfigured(env), tapo_configured: tapoConfigured(env), tuya_error: tuyaError, tapo_error: tapoError, tapo_error_detail: tapoErrorInfo, tapo_count: tapoCount, devices, scenes: publicScenes, feed_max: Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2) }, 200, origin);
+    return jsonResponse({ configured: anyConfigured, status: anyConfigured ? "OK" : "NOT_CONFIGURED", tuya_configured: tuyaConfigured(env), tapo_configured: tapoConfigured(env), tuya_error: tuyaError, tapo_error: tapoError, tapo_error_detail: tapoErrorInfo, tapo_count: tapoCount, devices, device_names: await deviceNames(env), scenes: publicScenes, feed_max: Math.max(1, Number(env.FEED_MAX_PORTIONS) || 2) }, 200, origin);
+  }
+  if (url.pathname === "/api/home/name" && request.method === "POST") {
+    let body;
+    try { body = await parseJsonBody(request); } catch (_) { return jsonResponse({ error: "INVALID_JSON_BODY" }, 400, origin); }
+    const deviceId = String(body.device_id || ""), name = String(body.name || "").trim().slice(0, 40);
+    if (!/^[A-Za-z0-9_-]{6,80}$/.test(deviceId) || !name) return jsonResponse({ error: "INVALID_VALUE" }, 400, origin);
+    if (!env.DB) return jsonResponse({ error: "DATABASE_NOT_CONFIGURED" }, 503, origin);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS device_names (device_id TEXT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO device_names VALUES (?,?,?)").bind(deviceId, name, new Date().toISOString()).run();
+    return jsonResponse({ ok: true, device_id: deviceId, name }, 200, origin);
   }
   if (url.pathname === "/api/home/command" && request.method === "POST") {
     let body;
