@@ -2921,6 +2921,7 @@ html body .tasks-switch button.active{background:var(--sage)!important;color:#ff
 .xp-bar{height:9px;background:#e7e2d8;border-radius:999px;overflow:hidden}.xp-fill{height:100%;border-radius:999px}
 .xp-alina{background:#d9b45c}.xp-pedro{background:#7aa7cf}.xp-juntos{background:#8fa58f}
 .ho-list{font-size:12px;line-height:1.55}
+.xp-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.xp-act{border:1px solid #cfd8cc;background:#fff;color:#334155;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:750}.xp-act.on{background:#5f7263;color:#fff;border-color:#5f7263}.xp-act small{opacity:.75;font-weight:650}
 @media(max-width:768px){.ho-grid{grid-template-columns:1fr}.clean-ring svg{width:60px;height:60px}}
 </style>
 <script>
@@ -2960,7 +2961,12 @@ function load(){
   while(days[key(d)]){streak++;d.setDate(d.getDate()-1)}
   function row(name,val,cls){return '<div class="xp-row"><span>'+name+'</span><strong>'+val+' XP</strong></div><div class="xp-bar"><div class="xp-fill '+cls+'" style="width:'+Math.min(100,val/goal*100)+'%"></div></div>'}
   var arch=(data.xp&&data.xp.archive&&data.xp.archive[0])?('<div class="ho-small">🏁 Semana pasada: <strong>'+data.xp.archive[0].winner+'</strong> ganó '+data.xp.archive[0].alina+'–'+data.xp.archive[0].pedro+(data.xp.archive[0].loser!=="Empate"?(' · pierde '+data.xp.archive[0].loser+' 🎭'):'')+'</div>'):'';
-  document.getElementById("xp-box").innerHTML=row("Alina",xp.Alina,"xp-alina")+row("Pedro",xp.Pedro,"xp-pedro")+'<div class="ho-small" style="margin-top:7px">🏆 Va ganando: <strong>'+(data.xp?data.xp.leader:'—')+'</strong> · 🔥 Racha: <strong>'+streak+' días</strong> · Objetivo: <strong>'+total+' / '+goal+' XP</strong></div>'+arch+'<div id="profile-box"></div>';if(window.renderProfileBox)renderProfileBox();
+  document.getElementById("xp-box").innerHTML=row("Alina",xp.Alina,"xp-alina")+row("Pedro",xp.Pedro,"xp-pedro")+'<div class="ho-small" style="margin-top:7px">🏆 Va ganando: <strong>'+(data.xp?data.xp.leader:'—')+'</strong> · 🔥 Racha: <strong>'+streak+' días</strong> · Objetivo: <strong>'+total+' / '+goal+' XP</strong></div>'+arch+'<div class="xp-actions" id="xp-actions"></div><div id="profile-box"></div>';if(window.renderProfileBox)renderProfileBox();
+  var acts=(data.xp&&data.xp.actions)||[],today=(data.xp&&data.xp.today)||key(new Date()),me=window.panelProfile?panelProfile():"Alina";
+  var defs=[["no-platos","🍽️ No dejar platos","+10 hoy"],["sin-pedir-comida","🚫 Semana sin pedir comida","+25 cada uno"],["archi-jugar","🐱 Jugar con Archi","+10 hoy"],["archi-cepillar","🐱 Cepillar a Archi","+10 hoy"],["archi-arenero","🐱 Revisar arenero de Archi","+10 hoy"]];
+  var ab=document.getElementById("xp-actions");
+  if(ab){ab.innerHTML=defs.map(function(d){var on=acts.some(function(a){return a.task_id.indexOf("xp:"+d[0]+":")===0&&(d[0]==="sin-pedir-comida"||a.task_id==="xp:"+d[0]+":"+today+":"+me)});return '<button class="xp-act'+(on?' on':'')+'" data-xp="'+d[0]+'">'+(on?'✓ ':'')+d[1]+' <small>'+d[2]+'</small></button>'}).join("");
+   ab.querySelectorAll("[data-xp]").forEach(function(b){b.onclick=function(){b.disabled=true;fetch("https://panel-casa.alinageorgia1993.workers.dev/api/xp/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:b.getAttribute("data-xp"),profile:me})}).then(function(r){if(!r.ok)throw new Error(r.status);load();}).catch(function(){b.disabled=false;b.textContent="En casa para sumar XP";});};});}
  })
  .catch(function(){
   document.getElementById("clean-pct").textContent="—";
@@ -2999,5 +3005,75 @@ setInterval(load,300000);
  setInterval(function(){if(document.getElementById("profile-box")&&!document.getElementById("share-pedro"))renderProfileBox();},1000);
 })();
 </script>
+<style id="layout-final-20261221">
+/* Final layout pass: inspiration sage/beige, liquid glass, pastel columns */
+*{box-sizing:border-box}
+.card,.screen,.row,#app{min-width:0}
+h2{line-height:1.15}
+@media(min-width:769px){
+ #app{padding-left:104px!important;padding-right:14px!important}
+ #tabs{left:12px!important;width:78px!important;padding:10px 7px!important;gap:8px!important;border-radius:26px!important}
+ #tabs button{width:100%!important;min-height:56px!important;height:56px!important;padding:5px 2px!important;border-radius:18px!important;font-size:11.5px!important;line-height:1.2!important;white-space:normal!important;overflow:hidden!important;letter-spacing:-.01em}
+ #s1{height:calc(100vh - 24px)!important;overflow:hidden!important}
+ #s1 .row.top{gap:12px!important}
+ #s1 .clockbox,#s1 .side{min-height:104px!important;padding:14px 16px!important}
+ #s1 .weather-main{gap:10px!important;align-items:center!important}
+ #wicon{font-size:36px!important;flex:0 0 auto}
+ #s1 #temp{font-size:38px!important;flex:0 0 auto}
+ #s1 #rtxt{font-size:12.5px!important;line-height:1.3!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;flex:1 1 auto}
+ #wgraph{margin-top:7px!important;padding:5px 8px 3px!important}
+ #wgraph svg{height:30px!important}
+ #wgraph .wg-hours{font-size:10px!important;margin-top:2px!important}
+ .recipe-row{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;overflow:visible!important}
+ .recipe-card{flex:none!important;min-width:0!important}
+ .meal-day textarea{min-height:58px!important}
+ .task-create{display:grid!important;grid-template-columns:minmax(180px,1fr) 118px 138px 92px 132px 86px!important;gap:8px!important}
+ .task-create input,.task-create select,.task-create button{min-width:0!important;width:100%!important}
+ .ho-grid{grid-template-columns:168px minmax(0,1.25fr) minmax(0,1fr)!important}
+}
+@media(max-width:768px){
+ #app{padding:10px 10px 88px!important}
+ #tabs{left:8px!important;right:8px!important;bottom:8px!important;width:auto!important;height:64px!important;padding:6px!important;gap:4px!important;border-radius:24px!important}
+ #tabs button{flex:1 1 0!important;min-width:0!important;height:52px!important;min-height:52px!important;padding:4px 2px!important;border-radius:18px!important;font-size:12px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important}
+ #s1{height:auto!important;overflow:visible!important}
+ #s1 .row.top{display:grid!important;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important;gap:9px!important;height:auto!important;min-height:0!important;max-height:none!important}
+ #s1 .clockbox,#s1 .side{height:auto!important;min-height:112px!important;max-height:none!important;padding:12px!important;overflow:hidden!important}
+ #s1 .clockbox{padding-top:38px!important;position:relative!important}
+ #pc-wifi-btn{top:7px!important;right:7px!important;left:auto!important;min-height:27px!important;height:27px!important;padding:0 8px!important;font-size:9.5px!important;line-height:25px!important;white-space:nowrap!important;z-index:6!important}
+ #s1 #time{font-size:42px!important;line-height:1!important}
+ #s1 #date{font-size:12px!important;line-height:1.3!important;padding-right:0!important;white-space:normal!important}
+ #s1 .weather-main{gap:7px!important;align-items:center!important;flex-wrap:nowrap!important}
+ #wicon{font-size:28px!important;flex:0 0 auto}
+ #s1 #temp{font-size:30px!important;flex:0 0 auto}
+ #s1 #rtxt{font-size:10.5px!important;line-height:1.25!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;flex:1 1 auto}
+ #wgraph{margin-top:7px!important;padding:4px 6px 2px!important}
+ #wgraph svg{height:28px!important}
+ #wgraph .wg-hours{font-size:8.5px!important;gap:4px!important}
+ #wgraph .wg-hours span{white-space:nowrap!important}
+ .meal-week,.tw-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .recipe-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;overflow:visible!important}
+ .recipe-card{flex:none!important;min-width:0!important}
+ .offers-head{flex-wrap:wrap!important}
+ #s5 h2{font-size:23px!important;white-space:nowrap!important}
+ #offers-updated{text-align:left!important}
+ .offer-store{font-size:10px!important;white-space:nowrap!important}
+ .offer-badge{font-size:10px!important;padding:3px 6px!important}
+ .task-create{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+ .task-create input,.task-create select,.task-create button{min-width:0!important;width:100%!important}
+ .task-create #task-title{grid-column:1/3!important}
+}
+</style>
+<style id="layout-mobile-weather-fix">
+@media(max-width:768px){
+ html body #app.pc-dash #s1 .row.top{height:auto!important;min-height:0!important;max-height:none!important;flex-basis:auto!important}
+ html body #app.pc-dash #s1 .clockbox,html body #app.pc-dash #s1 .side{height:auto!important;min-height:124px!important;max-height:none!important}
+ html body #app.pc-dash #pc-wifi-btn{display:block!important;position:absolute!important;top:7px!important;right:7px!important;width:auto!important}
+ html body #s1 .weather-main{display:grid!important;grid-template-columns:30px minmax(0,1fr)!important;column-gap:7px!important;align-items:center!important}
+ html body #s1 #temp{grid-column:2!important;font-size:28px!important;line-height:1!important}
+ html body #s1 #rtxt{grid-column:2!important}
+ html body #wicon{grid-row:1/3!important}
+ html body #wgraph .wg-hours span:nth-child(2){display:none!important}
+}
+</style>
 </body>
 </html>

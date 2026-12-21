@@ -479,7 +479,8 @@ async function xpSummary(env){
  const rows=await env.DB.prepare("SELECT profile,SUM(points) points FROM xp_events WHERE week_start=? GROUP BY profile").bind(cur).all();
  const scores={Alina:0,Pedro:0};(rows.results||[]).forEach(r=>{if(scores[r.profile]!==undefined)scores[r.profile]=r.points||0;});
  const arch=await env.DB.prepare("SELECT * FROM xp_archive ORDER BY week_start DESC LIMIT 4").all();
- return {week_start:cur,scores,leader:scores.Alina===scores.Pedro?'Empate':(scores.Alina>scores.Pedro?'Alina':'Pedro'),loser:scores.Alina===scores.Pedro?'Empate':(scores.Alina>scores.Pedro?'Pedro':'Alina'),archive:arch.results||[]};
+ const acts=await env.DB.prepare("SELECT task_id,profile,points FROM xp_events WHERE week_start=? AND task_id LIKE 'xp:%'").bind(cur).all();
+ return {week_start:cur,today:amsterdamDate(),actions:acts.results||[],scores,leader:scores.Alina===scores.Pedro?'Empate':(scores.Alina>scores.Pedro?'Alina':'Pedro'),loser:scores.Alina===scores.Pedro?'Empate':(scores.Alina>scores.Pedro?'Pedro':'Alina'),archive:arch.results||[]};
 }
 
 export default {
@@ -598,6 +599,38 @@ export default {
       } catch (_) {
         return jsonResponse({ configured: true, status: "UPSTREAM_ERROR" }, 502, origin);
       }
+    }
+
+    if (url.pathname === "/api/xp/action") {
+      if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
+      if (!isValidOrigin(request)) return jsonResponse({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin);
+      const identity = await validateTasksIdentity(request, env);
+      if (!identity.ok) return jsonResponse({ error: identity.code }, identity.status, origin);
+      if (!env.DB) return jsonResponse({ error: "TASKS_DATABASE_NOT_CONFIGURED" }, 503, origin);
+      if (request.method !== "POST") return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
+      let body; try { body = await parseJsonBody(request); } catch (_) { return jsonResponse({ error: "INVALID_JSON_BODY" }, 400, origin); }
+      const actions = {
+        "no-platos": { points: 10, period: "day" },
+        "sin-pedir-comida": { points: 25, period: "week", joint: true },
+        "archi-jugar": { points: 10, period: "day" },
+        "archi-cepillar": { points: 10, period: "day" },
+        "archi-arenero": { points: 10, period: "day" }
+      };
+      const action = actions[body.action];
+      const profile = ["Alina","Pedro"].includes(body.profile) ? body.profile : null;
+      if (!action || !profile) return jsonResponse({ error: "INVALID_XP_ACTION" }, 400, origin);
+      const cur = await ensureXp(env);
+      const stamp = action.period === "week" ? cur : amsterdamDate();
+      const profiles = action.joint ? ["Alina","Pedro"] : [profile];
+      const ids = profiles.map(p => "xp:" + body.action + ":" + stamp + ":" + p);
+      const existing = await env.DB.prepare("SELECT task_id FROM xp_events WHERE task_id=?").bind(ids[0]).first();
+      const now = new Date().toISOString();
+      if (existing) {
+        for (const id of ids) await env.DB.prepare("DELETE FROM xp_events WHERE task_id=?").bind(id).run();
+      } else {
+        for (let i=0;i<ids.length;i++) await env.DB.prepare("INSERT OR IGNORE INTO xp_events VALUES (?,?,?,?,?)").bind(ids[i],profiles[i],action.points,cur,now).run();
+      }
+      return jsonResponse({ ok:true, action:body.action, active:!existing, xp: await xpSummary(env) }, 200, origin);
     }
 
     if (url.pathname === "/api/tasks" || url.pathname.startsWith("/api/tasks/")) {
