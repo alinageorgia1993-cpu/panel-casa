@@ -941,7 +941,7 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
     <div id="s1" class="screen">
     <div class="row top">
       <div class="card clockbox"><div id="time">--:--</div><div id="date"></div><div id="tarif"></div></div>
-      <div class="card side"><div class="weather-label">Tiempo · Eindhoven</div><div class="weather-main"><div id="temp"></div><div id="rtxt">Cargando…</div></div><div id="rbars"></div></div>
+      <div class="card side"><div class="weather-main"><div id="wicon" aria-label="Evolución del tiempo">🌤️</div><div id="temp"></div><div id="rtxt">Cargando…</div></div><div id="wgraph" aria-label="Temperatura y lluvia próximas horas"><svg viewBox="0 0 320 38" preserveAspectRatio="none"><polyline points="4,24 80,20 160,22 240,18 316,21" fill="none" stroke="#e08a2e" stroke-width="2.5" stroke-linecap="round" opacity=".45"/></svg><div class="wg-hours"><span>próximas horas</span><span>🌧️ lluvia</span><span>temperatura</span></div></div><div id="rbars"></div></div>
     </div>
     <div class="row mid">
       <div class="card bus"><div class="bus-heading"><h2>🚌 Autobuses</h2><span class="bus-live">EN VIVO · PROGRAMADO</span></div>
@@ -964,7 +964,7 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
       <div class="tasks-head">
         <h2>✓ Tasks · Casa</h2>
         <div class="tasks-tools"><button type="button" id="task-smart">✦ Smart Routine</button></div>
-        <div class="tasks-switch"><button type="button" class="active" data-task-view="today">Today</button><button type="button" data-task-view="week">Week</button><button type="button" data-task-view="history">History</button></div>
+        <div class="tasks-switch"><button type="button" class="active" data-task-view="today">Hoy + semana</button><button type="button" data-task-view="week">Próximos 7 días</button><button type="button" data-task-view="history">Historial</button></div>
       </div>
       <form class="task-create" id="task-form">
         <input id="task-title" type="text" maxlength="160" placeholder="Añadir una tarea…" required>
@@ -1471,13 +1471,18 @@ function taskRender(){
   if(taskView==="history")return t.status==="done";
   if(t.status==="done")return false;
   if(!t.due_date)return taskView==="today";
-  if(taskView==="today")return t.due_date<=today;
-  return t.due_date>=today&&t.due_date<=end;
+  if(taskView==="today")return t.due_date<=end;
+  return t.due_date>today&&t.due_date<=end;
  });
  shown.sort(function(a,b){var p={high:0,normal:1,low:2};return (a.due_date||"9999").localeCompare(b.due_date||"9999")||(p[a.priority]===undefined?1:p[a.priority])-(p[b.priority]===undefined?1:p[b.priority]);});
  if(!shown.length){$("tasks-list").innerHTML='<div class="tasks-empty">'+(taskView==="history"?"Todavía no hay tareas completadas.":taskView==="today"?"No tienes tareas pendientes para hoy.":"No tienes tareas pendientes en los próximos 7 días.")+'</div>';return;}
- var out="";
+ var out="",section="";
  shown.forEach(function(t){
+  if(taskView!=="history"){
+   var sec=(!t.due_date||t.due_date<=today)?"today":"week";
+   if(sec!==section){section=sec;out+='<div class="task-section">'+(sec==="today"?"📌 Hoy":"📅 Próximos 7 días")+'</div>';}
+   if(sec==="week"&&t.due_date!==shown._lastDate){shown._lastDate=t.due_date;var dd=new Date(t.due_date+"T12:00:00");out+='<div class="task-day">'+DIAS[dd.getDay()]+" "+dd.getDate()+" "+MESES[dd.getMonth()]+'</div>';}
+  }
   var done=t.status==="done",subs=(Array.isArray(t.subtasks)?t.subtasks:[]).filter(function(x){return x.title!=="__alternate__";});
   var recurrence=t.recurrence?({daily:" · diaria",every3:" · cada 3 días",weekly:" · semanal",biweekly:" · cada 2 semanas",monthly:" · mensual"}[t.recurrence]||""):"";
   out+='<div class="task-row'+(done?' done':'')+'"><input type="checkbox" data-task-done="'+taskEsc(t.id)+'" '+(done?'checked':'')+' aria-label="Completar tarea"><div><div class="task-title">'+taskEsc(t.title)+'</div><div class="task-meta">'+taskEsc(t.category)+' · '+(t.due_date?taskEsc(t.due_date):"Sin fecha")+taskEsc(recurrence)+'</div></div><div class="task-priority">'+(t.priority==="high"?"ALTA":t.priority==="low"?"BAJA":"")+'</div><div class="task-actions">'+(!done?'<button type="button" data-task-edit="'+taskEsc(t.id)+'">Editar</button><button type="button" data-task-subadd="'+taskEsc(t.id)+'">＋ paso</button><button type="button" data-task-postpone="'+taskEsc(t.id)+'">Aplazar</button>':'')+'</div><button type="button" class="task-delete" data-task-delete="'+taskEsc(t.id)+'" aria-label="Eliminar tarea">×</button>';
@@ -2418,5 +2423,140 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(add,0);});else setTimeout(add,0);
 })();
 </script>
+<style>
+/* Tiempo: icono evolución + mini gráficas próximas horas */
+#s1 .weather-label{display:none!important}
+#s1 .side{overflow:hidden!important}
+#s1 .weather-main{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:nowrap!important;min-width:0}
+#wicon{font-size:27px;line-height:1;white-space:nowrap}
+#wicon small{font-size:11px;font-weight:800;color:#43515d}
+#s1 #temp{white-space:nowrap}
+#s1 #rtxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
+#wgraph{margin-top:3px}
+#wgraph svg{display:block;width:100%;height:38px}
+#wgraph .wg-hours{display:flex;justify-content:space-between;font-size:9px;color:#66717a;line-height:1;margin-top:1px}
+#s1 #rbars{display:none!important}
+@media(min-width:769px){
+ #app.pc-dash #s1{grid-template-rows:106px minmax(0,1fr) minmax(0,.92fr)!important}
+ #app.pc-dash #s1 .row.top{height:106px!important}
+ #app.pc-dash #s1 .side{padding:8px 14px!important}
+}
+@media(max-width:768px){
+ #app.pc-dash #s1 .row.top{height:94px!important;flex:0 0 94px!important}
+ #app.pc-dash #s1 .side{padding:7px 9px!important}
+ #wicon{font-size:21px}
+ #wicon small{font-size:9px}
+ #app.pc-dash #s1 #temp{font-size:23px!important}
+ #app.pc-dash #s1 #rtxt{font-size:10.5px!important}
+ #wgraph svg{height:32px}
+}
+</style>
+<script>
+(function(){
+ function icon(code,day){
+  if(code===0)return day?"☀️":"🌙";
+  if(code===1||code===2)return day?"🌤️":"☁️";
+  if(code===3||code===45||code===48)return "☁️";
+  if(code>=51&&code<=57)return "🌦️";
+  if((code>=61&&code<=67)||(code>=80&&code<=82))return "🌧️";
+  if((code>=71&&code<=77)||code===85||code===86)return "❄️";
+  if(code>=95)return "⛈️";
+  return "🌤️";
+ }
+ function load(){
+  var u="https://api.open-meteo.com/v1/forecast?latitude=51.44&longitude=5.50&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&forecast_days=2&timezone=Europe%2FAmsterdam";
+  fetch(u).then(function(r){return r.json();}).then(function(j){
+   var times=j.hourly.time,temps=j.hourly.temperature_2m,rain=j.hourly.precipitation_probability,codes=j.hourly.weather_code,days=j.hourly.is_day;
+   var now=new Date(),start=0,i;
+   for(i=0;i<times.length;i++){if(new Date(times[i]).getTime()<=now.getTime())start=i;}
+   var n=8,t=[],p=[],c=[],labels=[];
+   for(i=0;i<n&&start+i<times.length;i++){t.push(temps[start+i]);p.push(rain[start+i]||0);c.push(codes[start+i]);labels.push(times[start+i].slice(11,16));}
+   var curIcon=icon(j.current.weather_code,j.current.is_day),laterIcon=curIcon,laterAt="";
+   for(i=1;i<c.length;i++){var ic=icon(c[i],days[start+i]);if(ic!==curIcon){laterIcon=ic;laterAt=labels[i];break;}}
+   document.getElementById("wicon").innerHTML=laterAt?curIcon+"<small>→</small>"+laterIcon+"<small> "+laterAt+"</small>":curIcon;
+   document.getElementById("wicon").title=laterAt?"Cambia hacia las "+laterAt:"Sin cambio importante en las próximas horas";
+   var min=Math.min.apply(null,t),max=Math.max.apply(null,t);if(max-min<2){max+=1;min-=1;}
+   var W=320,H=38,pad=4,pts="",bars="";
+   for(i=0;i<t.length;i++){
+    var x=pad+i*(W-2*pad)/(t.length-1),y=5+(max-t[i])/(max-min)*(H-14);
+    pts+=(i?" ":"")+x.toFixed(1)+","+y.toFixed(1);
+    var bh=Math.max(1,p[i]/100*(H-8));
+    bars+='<rect x="'+(x-7).toFixed(1)+'" y="'+(H-bh).toFixed(1)+'" width="14" height="'+bh.toFixed(1)+'" rx="3" fill="#7db8e8" opacity="0.75"/>';
+   }
+   document.getElementById("wgraph").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Temperatura y probabilidad de lluvia">'+bars+'<polyline points="'+pts+'" fill="none" stroke="#e08a2e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="wg-hours"><span>'+labels[0]+' · '+Math.round(t[0])+'°</span><span>🌧️ '+Math.max.apply(null,p)+'% máx</span><span>'+labels[labels.length-1]+' · '+Math.round(t[t.length-1])+'°</span></div>';
+  }).catch(function(){});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",load);else load();
+ setInterval(load,1800000);
+})();
+</script>
+<style>
+/* Cocina: iconos pequeños + lista derecha por categorías */
+#s2 .shop{display:grid!important;grid-template-columns:minmax(0,1fr) 250px;grid-template-areas:"title side" "count side" "form side" "items side" "clear side";column-gap:16px;align-items:start}
+#s2 .shop>h2{grid-area:title}
+#shop-count{grid-area:count}
+#shop-add{grid-area:form}
+#s2 #items{grid-area:items;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:7px!important}
+#s2 .shop>div:last-child{grid-area:clear}
+#shop-side{grid-area:side;position:sticky;top:0;background:#22303a;color:#f6ecd9;border-radius:18px;padding:14px;max-height:calc(100vh - 40px);overflow:auto}
+#shop-side h3{margin:0 0 4px;font-size:17px;color:#fff}
+#shop-side .side-count{font-size:12px;opacity:.8;margin-bottom:10px}
+#shop-side h4{margin:12px 0 5px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#f0c987}
+#shop-side button{color:#fff!important;display:flex;width:100%;justify-content:space-between;gap:8px;border:0;background:rgba(255,255,255,.09);color:#fff;border-radius:10px;padding:8px 9px;margin:0 0 5px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+#shop-side button span:last-child{opacity:.75}
+#shop-side .side-empty{font-size:13px;opacity:.8;line-height:1.4}
+#s2 .it{width:auto!important;min-width:0!important;padding:0!important}
+#s2 #items .it div{min-height:58px!important;height:auto!important;padding:6px 3px 5px!important;font-size:11.5px!important;line-height:1.15!important;border-radius:13px!important}
+#s2 .shop-ico{width:24px!important;height:24px!important;display:block;margin:0 auto 2px}
+#s2 .items>h3{font-size:15px!important;margin:12px 0 2px!important}
+@media(max-width:768px){
+ #s2 .shop{grid-template-columns:minmax(0,1fr) 128px;column-gap:9px}
+ #s2 #items{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ #shop-side{padding:10px;border-radius:14px}
+ #shop-side h3{font-size:14px}
+ #shop-side button{font-size:11.5px;padding:7px}
+ #s2 #items .it div{min-height:54px!important;font-size:10.5px!important}
+ #s2 .shop-ico{width:21px!important;height:21px!important}
+ #s2 .shop h2{font-size:16px!important}
+ #shop-add input{padding:10px!important}
+ #shop-add button{padding:10px 12px!important}
+}
+</style>
+<script>
+(function(){
+ function esc(s){return String(s==null?"":s).replace(/[&<>\"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+ function renderSide(){
+  var side=document.getElementById("shop-side");if(!side)return;
+  var items=document.getElementById("items"),total=0,h="",cat="",rows="",node,i;
+  function flush(){if(rows)h+="<h4>"+esc(cat.replace(" de tus tickets",""))+"</h4>"+rows;rows="";}
+  for(i=0;i<items.children.length;i++){node=items.children[i];
+   if(node.tagName==="H3"){flush();cat=node.textContent.replace("✍️ ","");}
+   else if(node.className&&(" "+node.className+" ").indexOf(" sel ")>-1){total++;var label=node.textContent.replace("× borrar","").trim();rows+='<button type="button" data-side-key="'+esc(node.getAttribute("data-key"))+'"><span>'+esc(label)+'</span><span>×</span></button>';}
+  }
+  flush();
+  side.innerHTML="<h3>🛒 Tu lista</h3><div class=\"side-count\">"+(total?total+" cosas · toca para quitar":"Nada seleccionado")+"</div>"+(h||'<div class="side-empty">Toca productos de la izquierda y aparecerán aquí por categoría.</div>');
+ }
+ function init(){
+  var shop=document.querySelector("#s2 .shop");if(!shop||document.getElementById("shop-side"))return;
+  var side=document.createElement("aside");side.id="shop-side";shop.appendChild(side);
+  side.addEventListener("click",function(e){
+   var n=e.target;while(n&&!(n.getAttribute&&n.getAttribute("data-side-key")))n=n.parentNode;
+   if(!n)return;var key=n.getAttribute("data-side-key"),items=document.querySelectorAll("#items .it"),i;
+   for(i=0;i<items.length;i++)if(items[i].getAttribute("data-key")===key){items[i].click();break;}
+   setTimeout(renderSide,0);
+  });
+  document.getElementById("items").addEventListener("click",function(){setTimeout(renderSide,0);});
+  document.getElementById("shop-add").addEventListener("submit",function(){setTimeout(renderSide,0);});
+  document.getElementById("clr").addEventListener("click",function(){setTimeout(renderSide,0);});
+  renderSide();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<style>
+.task-section{font-size:19px;font-weight:850;color:#131926;margin:14px 0 2px;padding:10px 13px;border-radius:14px;background:#ffe7a8}
+.task-section:first-child{margin-top:0}
+.task-day{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:capitalize;color:#43515d;margin:10px 2px 0}
+</style>
 </body>
 </html>
