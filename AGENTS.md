@@ -11,3 +11,4 @@
 * Add or update migrations when changing the D1 schema; keep migrations forward-only and ordered.
 * There is no package manifest or configured test suite. Run `node --check worker.js` and inspect `index.html` for syntax/structure before committing.
 * For a Cloudflare check, use `npx wrangler dev --local` when Wrangler is available; do not apply migrations to production databases.
+* Offers in `data/ofertas.json`: always write product names, descriptions, sources and offer text in Spanish. Translate Dutch or other-language retailer wording before saving; keep only proper brand and store names unchanged.
