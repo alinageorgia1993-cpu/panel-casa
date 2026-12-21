@@ -945,7 +945,10 @@ html body #papier .pap-txt{font-size:18px;font-weight:650;line-height:1.2;letter
       <div class="card side"><div class="weather-label">Tiempo · Eindhoven</div><div class="weather-main"><div id="temp"></div><div id="rtxt">Cargando…</div></div><div id="rbars"></div></div>
     </div>
     <div class="row mid">
-      <div class="card bus"><div class="bus-heading"><h2>🚌 Salidas de autobús</h2><span class="bus-live">EN VIVO · PROGRAMADO</span></div><div id="route-recommend"><div class="route-switch"><button id="route-home" class="selected" type="button">🏠 Casa</button><button id="route-office" type="button">🏢 Oficina</button></div><strong>Consultando rutas…</strong></div><div class="bus-stops"><div id="bus0"></div><div id="bus1"></div><div id="bus2"></div></div><div class="small" id="busup"></div></div>
+      <div class="card bus"><div class="bus-heading"><h2>🚌 Autobuses</h2><span class="bus-live">EN VIVO · PROGRAMADO</span></div>
+      <div class="bus-zone bus-zone-home"><div class="bus-zone-head"><span>🏠 Desde Casa</span><span class="bus-zone-note" id="route-home-note">Consultando…</span></div><div class="bus-stops"><div id="bus0"></div><div id="bus1"></div></div></div>
+      <div class="bus-zone bus-zone-office"><div class="bus-zone-head"><span>🏢 Desde Oficina</span><span class="bus-zone-note" id="route-office-note">Consultando…</span></div><div class="bus-stops"><div id="bus2"></div></div></div>
+      <div class="small" id="busup"></div></div>
     </div>
     <div class="card" id="papier"></div>
   </div>
@@ -1324,7 +1327,7 @@ var HERMES=[
 ];
 /* PANEL_CASA_BUS_SCHEDULES_V4: Hermes en directo + horarios programados (GTFS) */
 var hermesData=[[],[],[]],hermesLast=[0,0,0],hermesError=[false,false,false],hermesOkAt=[0,0,0];
-var BUS_KEYS=["churchilllaan","woensxl","bic"],BUS_NAMES=["Churchilllaan","WoensXL","BIC"];
+var BUS_KEYS=["churchilllaan","woensxl","bic"],BUS_NAMES=["Churchilllaan","WoensXL","BIC"],BUS_ACCESS=["🚶 10 min a pie","🚲 12 min en bici","🚶 10 min a pie"],BUS_WALK=[10,12,10];
 var schedData=[null,null,null],schedState=["loading","loading","loading"];
 var BUS_MESSAGES={
  loading:"Consultando salidas…",
@@ -1412,19 +1415,19 @@ function renderHermes(){
   var box=$("bus"+i);if(!box)return;
   var b=busFor(i);
   var tag=b.source==="live"?'<span class="src-tag src-live">EN VIVO</span>':(b.source==="scheduled"?'<span class="src-tag src-sch">PROGRAMADO</span>':'<span class="src-tag src-none">SIN DATOS</span>');
-  var html='<section class="bus-group"><div class="bus-route-head"><div class="bus-route-title">Parada '+esc(BUS_NAMES[i])+' \u2192 '+esc(stop.direction)+'</div><span class="hermes-line">'+esc(stop.label)+'</span>'+tag+'</div>';
+  var html='<section class="bus-group"><div class="bus-route-head"><div class="bus-route-title">Parada '+esc(BUS_NAMES[i])+' <span class="bus-access">'+BUS_ACCESS[i]+'</span></div>'+tag+'</div>';
   if(!b.list.length){html+='<div class="bus-state">'+BUS_MESSAGES[b.state]+'</div>';}
   else{
-   for(var k=0;k<Math.min(3,b.list.length);k++){
-    var d=b.list[k];
-    html+='<div class="dep-row"><span class="dep-line">'+esc(d.line)+'</span><span class="dep-main"><b>'+busWhen(d.epoch)+'</b><br><small>Bus '+esc(d.line)+' desde '+esc(BUS_NAMES[i])+' direcci\u00f3n '+esc(d.direction)+'</small></span></div>';
+   for(var k=0;k<Math.min(2,b.list.length);k++){
+    var d=b.list[k],mins=busMinutes(d.epoch),leave=mins-BUS_WALK[i]-3,minsTxt=mins<60?mins+' min':Math.floor(mins/60)+' h'+(mins%60?' '+(mins%60)+' min':''),leaveTxt2=leave<60?leave+' min':Math.floor(leave/60)+' h'+(leave%60?' '+(leave%60)+' min':'');
+    var leaveTxt=leave>=1?'sal en '+leaveTxt2:(leave>=-3?'sal ya':'no llegas a este');
+    html+='<div class="dep-row"><span class="dep-line">'+esc(d.line)+'</span><span class="dep-main"><b>'+esc(d.direction)+'</b> · '+busClock(d.epoch*1000)+' · en '+minsTxt+'<br><small>Directo desde '+esc(BUS_NAMES[i])+' · '+leaveTxt+' ('+BUS_ACCESS[i]+')</small></span></div>';
    }
   }
-  var meta=b.source==="live"?'Hermes en directo \u00b7 actualizado '+busClock(hermesOkAt[i]):(b.source==="scheduled"?'Horario programado GTFS \u00b7 el directo no publica salidas ahora':'Hermes + GTFS \u00b7 reintentando cada 25 s');
-  html+='<div class="bus-meta">'+meta+'</div></section>';
+  html+='</section>';
   box.innerHTML=html;
  });
- var up=$("busup");if(up)up.textContent="Tres paradas: Churchilllaan, WoensXL y BIC. L\u00ednea, parada, destino y hora en cada salida.";
+ var up=$("busup");if(up)up.textContent="Casa: Churchilllaan y WoensXL · Oficina: BIC. «Sal en» incluye trayecto a la parada + 3 min de margen.";
  if(typeof routeRender==="function")routeRender();
 }
 function startHermes(){
@@ -1564,34 +1567,17 @@ for(q=0;q<tabs.length;q++){tabs[q].addEventListener("click",function(){
 
 
 /* V3: recommendation shares the existing Hermes and weather results. */
-var routeOrigin='home',routeMargin=3,routeRainThreshold=0.5;
-function routeButtonState(){var a=$("route-home"),b=$("route-office");if(a)a.className=routeOrigin==='home'?'selected':'';if(b)b.className=routeOrigin==='office'?'selected':'';}
-function routeRender(){var box=$("route-recommend");if(!box)return;routeButtonState();
- var opts=[],ids=routeOrigin==='home'?[0,1]:[2],times=[10,12,10],now=Date.now(),incomplete=[];
- ids.forEach(function(i){
-  var b=busFor(i);
-  if(b.state==="unavailable"||b.state==="expired"||b.state==="loading")incomplete.push(BUS_NAMES[i]);
-  b.list.forEach(function(d){var eta=(d.epoch*1000-now)/60000,leave=eta-times[i]-routeMargin;if(leave>=0)opts.push({i:i,eta:eta,leave:leave,line:d.line,epoch:d.epoch,source:b.source});});
- });
- opts.sort(function(a,b){return a.epoch-b.epoch;}); var rainKnown=Array.isArray(routeRain)&&now-routeRainAt<20*60000,wet=false,rainFirst=-1;
- if(rainKnown){
-  routeRain.slice(0,8).forEach(function(x,i){var amount=Number(x)||0;if(amount>=routeRainThreshold&&rainFirst<0)rainFirst=i;if(amount>=routeRainThreshold)wet=true;});
- }
- var chosen=null;
- if(routeOrigin==='home'&&wet&&rainFirst<=3){opts.forEach(function(o){if(!chosen&&o.i===0)chosen=o;});}
- else if(routeOrigin==='home'&&wet){opts.forEach(function(o){if(!chosen&&(o.i===0||o.i===1))chosen=o;});}
- else if(routeOrigin==='home'&&!rainKnown){chosen=null;}
- else chosen=opts[0]||null;
- var note='',heading='';
- if(!chosen){heading='Sin ruta recomendada';note=routeOrigin==='home'&&!rainKnown?'Previsión no disponible. Consulta las salidas antes de salir.':wet?'🌧️ Prioriza Churchilllaan, pero no hay salida alcanzable confirmada.':'No hay salidas alcanzables confirmadas.';}
- else{heading=chosen.leave<1?'Sal ahora':(chosen.leave<90?'Sal en '+Math.floor(chosen.leave)+' min':'Próxima salida útil a las '+busClock(chosen.epoch*1000));note=(wet&&routeOrigin==='home'?'🌧️ Lluvia prevista · ':'')+(chosen.i===0?'🚶 Churchilllaan':chosen.i===1?'🚲 WoensXL':'🚶 BIC')+' · línea '+chosen.line+' en '+Math.ceil(chosen.eta)+' min'+(chosen.source==='scheduled'?' · horario programado':' · en directo');}
- var controls=box.querySelector('.route-switch');box.innerHTML='';box.appendChild(controls);var strong=document.createElement('strong');strong.textContent=heading;box.appendChild(strong);var detail=document.createElement('div');detail.textContent=note;box.appendChild(detail);var sub=document.createElement('div');sub.className='route-sub';
- var subText='Trayecto '+(chosen?times[chosen.i]:'10-12')+' min · margen provisional '+routeMargin+' min. '+(chosen&&chosen.source==='scheduled'?'Basado en horario programado, no en tiempo real.':'Datos sujetos a cambios.');
- if(incomplete.length)subText+=' Comparación incompleta: sin datos de '+incomplete.join(', ')+'.';
- sub.textContent=subText;box.appendChild(sub);
+var routeMargin=3,routeRainThreshold=0.5;
+function routeBest(ids){
+ var opts=[],times=[10,12,10],now=Date.now();
+ ids.forEach(function(i){busFor(i).list.forEach(function(d){var eta=(d.epoch*1000-now)/60000,leave=eta-times[i]-routeMargin;if(leave>=0)opts.push({i:i,eta:eta,leave:leave,line:d.line,epoch:d.epoch});});});
+ opts.sort(function(a,b){return a.epoch-b.epoch;});return opts[0]||null;
 }
-$("route-home").addEventListener('click',function(){routeOrigin='home';routeRender();});
-$("route-office").addEventListener('click',function(){routeOrigin='office';routeRender();});
+function routeNote(id,chosen){
+ var el=$(id);if(!el)return;
+ el.textContent=chosen?('Mejor: '+(chosen.leave<1?'sal ahora':'sal en '+(chosen.leave<60?Math.floor(chosen.leave)+' min':Math.floor(chosen.leave/60)+' h'+(Math.floor(chosen.leave)%60?' '+(Math.floor(chosen.leave)%60)+' min':'')))+' → '+BUS_NAMES[chosen.i]+' · línea '+chosen.line+' '+busClock(chosen.epoch*1000)):'Sin salida alcanzable confirmada';
+}
+function routeRender(){routeNote('route-home-note',routeBest([0,1]));routeNote('route-office-note',routeBest([2]));}
 setInterval(routeRender,10000);
 /* Tapo P110 monthly monitoring through a configured Cloudflare proxy. */
 var tapoState={loaded:false,month:null,total:null,devices:[]};
@@ -2296,5 +2282,61 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
 })();
 </script>
 
+<style>
+/* Buses Casa/Oficina explícitos + Hogar legible */
+.bus-zone{border-radius:16px;padding:9px 11px;margin-top:8px}
+.bus-zone-home{background:rgba(46,125,79,.10);border:1px solid rgba(46,125,79,.28)}
+.bus-zone-office{background:rgba(47,62,224,.08);border:1px solid rgba(47,62,224,.24)}
+.bus-zone-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;font-size:16px;color:#131926}
+.bus-zone-note{font-size:12.5px;font-weight:700;color:#43515d;text-align:right}
+.bus-access{font-size:12px;font-weight:700;color:#5d6a72;white-space:nowrap}
+#s1 .bus-stops{gap:6px!important}
+#s1 .bus-stops>div{padding:6px 9px!important;background:rgba(255,255,255,.55);border-radius:12px}
+.bus-meta{display:none!important}
+@media(min-width:769px){
+ #app.pc-dash #s1 .bus{padding:11px 13px!important}
+ #app.pc-dash .bus-zone{padding:7px 10px;margin-top:7px}
+ #app.pc-dash .dep-row{padding:3px 0!important}
+ #app.pc-dash .dep-main{font-size:13.5px!important;line-height:1.25!important}
+ #app.pc-dash .dep-main small{font-size:11.5px!important}
+ #app.pc-dash #s1 #busup{display:block!important;font-size:11px!important;margin-top:6px!important;color:#5d6a72}
+ #app.pc-dash #hogar2 .hogar-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important}
+ #app.pc-dash #hogar2 .hogar-col:first-child{grid-column:1/3}
+ #app.pc-dash #hogar2 .hogar-col h3{font-size:13.5px!important}
+ #app.pc-dash #hogar2 .hogar-col ul{font-size:12.5px!important;line-height:1.4!important}
+ #app.pc-dash #hogar2 .hogar-col li:nth-child(n+4){display:none!important}
+ #app.pc-dash #hogar2 .hogar-col button{display:none!important}
+ #app.pc-dash #dom-compact button{min-height:44px!important;font-size:13.5px!important}
+}
+@media(max-width:768px){
+ #app.pc-dash #s1 .row.mid{flex:0 0 404px!important;height:404px!important;max-height:404px!important}
+ #app.pc-dash .bus-zone{padding:6px 8px;margin-top:6px;border-radius:13px}
+ #app.pc-dash .bus-zone-head{font-size:14px}
+ #app.pc-dash .bus-zone-note{font-size:10.5px}
+ #app.pc-dash .dep-row{padding:2px 0!important}
+ #app.pc-dash .dep-main{font-size:12px!important;line-height:1.22!important}
+ #app.pc-dash .dep-main small{display:block!important;font-size:10.5px!important}
+ #app.pc-dash #s1 #busup{display:none!important}
+ #app.pc-dash #hogar2 .hogar-grid{grid-template-columns:1fr 1fr!important}
+ #app.pc-dash #hogar2 .hogar-col:first-child{grid-column:1/3}
+ #app.pc-dash #hogar2 .hogar-col:nth-child(n+2) ul{display:none!important}
+ #app.pc-dash #hogar2 .hogar-col ul{font-size:11.5px!important}
+}
+@media(max-width:768px){
+ #app.pc-dash #s1 .row.mid{flex:1 1 0!important;height:auto!important;max-height:none!important}
+ #app.pc-dash #s1 .bus-stops{flex:none!important}
+ #app.pc-dash #s1 .bus-stops>div{flex:none!important;overflow:visible!important}
+ #app.pc-dash .bus-zone-head{flex-wrap:wrap}
+ #app.pc-dash #hogar2 .hogar-col:nth-child(n+2){display:none!important}
+ #app.pc-dash #hogar2 .hogar-col:first-child{grid-column:1/3}
+}
+@media(max-width:768px){
+ #app.pc-dash .dep-row:nth-of-type(n+3){display:none!important}
+ #app.pc-dash #s1 .row.top{height:72px!important;flex:0 0 72px!important}
+ #app.pc-dash #dom-compact button{min-height:38px!important}
+ #app.pc-dash #hogar2{padding:7px 10px!important}
+}
+@media(max-width:768px){#app.pc-dash #hogar2{display:none!important}}
+</style>
 </body>
 </html>
