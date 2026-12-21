@@ -1,6 +1,6 @@
 /* Panel Casa service worker: network-first so the panel never goes stale.
    Only the app shell basics are cached as an offline fallback. ES5. */
-var CACHE = "panel-casa-v42";
+var CACHE = "panel-casa-v43";
 var SHELL = ["/", "/manifest.json", "/icons/apple-touch-icon.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", function (e) {

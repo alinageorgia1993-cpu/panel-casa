@@ -179,6 +179,8 @@ const tapoErrorDetail = (e) => {
     stage: e && e.stage ? String(e.stage) : null,
     route: e && e.route ? String(e.route) : null,
     server: e && e.server ? String(e.server) : null,
+    http: e && e.httpStatus ? Number(e.httpStatus) : null,
+    attempts: e && Array.isArray(e.attempts) ? e.attempts.slice(0, 6) : null,
     message: (code != null && TAPO_ERROR_MESSAGES[String(code)]) ||
       (e && e.upstreamMessage ? String(e.upstreamMessage).slice(0, 160) : null) ||
       (e && e.message === "TAPO_AUTH_FAILED" ? "Tapo no devolvió sesión; revisa email, contraseña y verificación en dos pasos" : null) ||
@@ -199,7 +201,8 @@ const tapoFetchJson = async (url, body, stage) => {
       const err = new Error("TAPO_CLOUD_ERROR");
       err.code = data ? code : null;
       err.stage = stage || null;
-      err.upstreamMessage = data && (data.msg || data.message || (inner && (inner.msg || inner.message))) || null;
+      err.httpStatus = upstream.status;
+      err.upstreamMessage = data && (data.msg || data.message || (inner && (inner.msg || inner.message))) || (upstream.status >= 400 ? "HTTP " + upstream.status : null);
       throw err;
     }
     return data;
@@ -320,7 +323,7 @@ const tapoV2Fetch = async (env, base, path, body, token, stage) => {
       : (inner && Number(inner.error_code || 0) !== 0 ? Number(inner.error_code) : 0);
     if (!data || code !== 0) {
       const err = new Error("TAPO_CLOUD_ERROR");
-      err.code = data ? code : null; err.stage = stage || null; err.route = "tapo-v2"; err.server = host;
+      err.code = data ? code : null; err.stage = stage || null; err.route = "tapo-v2"; err.server = host; err.httpStatus = upstream.status;
       err.upstreamMessage = data && (data.msg || data.message || (inner && (inner.msg || inner.message))) || ("HTTP " + upstream.status);
       throw err;
     }
@@ -340,6 +343,24 @@ const tapoV2ValidBase = (value, fallback) => {
   } catch (_) {}
   return fallback;
 };
+/* Los hosts V2 n-*.i.tplinkcloud.com usan CA privada de TP-Link: desde un
+   Worker el TLS falla (Cloudflare HTTP 526). Su equivalente publico V1 es
+   el mismo regional sin "n-" ni ".i" (n-euw1-wap.i -> euw1-wap). */
+const tapoPublicHost = (host) => String(host || "").toLowerCase()
+  .replace(/^n-/, "").replace(/\.i\.tplinkcloud\.com$/, ".tplinkcloud.com");
+const tapoV2CandidateBases = (device, regional) => {
+  const out = [];
+  const add = (v) => { const b = tapoV2ValidBase(v, null); if (b && out.indexOf(b) < 0) out.push(b); };
+  add(device && device.appServerUrl);
+  try { add("https://" + tapoPublicHost(new URL(String(device.appServerUrl || "")).hostname)); } catch (_) {}
+  add(regional);
+  try { add("https://" + tapoPublicHost(new URL(String(regional || "")).hostname)); } catch (_) {}
+  add(TAPO_V2_HOST);
+  return out;
+};
+const tapoRetryableRouteError = (e) => Number(e && e.code) === -20571 ||
+  [404, 405, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526].indexOf(Number(e && e.httpStatus)) > -1 ||
+  (!e || e.code == null) && /no se pudo contactar|tardó demasiado|HTTP 5\d\d/i.test(String(e && e.upstreamMessage || ""));
 const tapoV2Session = async (env, force) => {
   if (!force && tapoCache.v2 && Date.now() < tapoCache.v2.expires) return tapoCache.v2;
   if (!tapoCache.terminalUUID) tapoCache.terminalUUID = crypto.randomUUID();
@@ -378,10 +399,23 @@ const tapoV2List = async (env) => {
 };
 const tapoV2PassthroughOnce = async (env, device, request) => {
   const s = await tapoV2Session(env);
-  /* appServerUrl exacto del dispositivo; si falta, el regional de la cuenta. */
-  const base = tapoV2ValidBase(device.appServerUrl, s.regional);
-  const data = await tapoV2Fetch(env, base, "/api/v2/common/passthrough",
-    { deviceId: device.deviceId, requestData: JSON.stringify(request) }, s.token, "passthrough");
+  /* appServerUrl exacto primero; si su TLS da 526 (CA privada V2), probar
+     el host publico equivalente y el regional antes de rendirse. */
+  const attempts = [];
+  let data = null, base = null, lastError = null;
+  for (const candidate of tapoV2CandidateBases(device, s.regional)) {
+    try {
+      data = await tapoV2Fetch(env, candidate, "/api/v2/common/passthrough",
+        { deviceId: device.deviceId, requestData: JSON.stringify(request) }, s.token, "passthrough");
+      base = candidate;
+      break;
+    } catch (e) {
+      lastError = e;
+      attempts.push({ route: "tapo-v2", server: e.server || null, http: e.httpStatus || null, code: e.code != null ? Number(e.code) : null });
+      if (!tapoRetryableRouteError(e)) { e.attempts = attempts; throw e; }
+    }
+  }
+  if (!data) { if (lastError) lastError.attempts = attempts; throw lastError || new Error("TAPO_CLOUD_ERROR"); }
   let inner = data.result && data.result.responseData;
   if (typeof inner === "string") { try { inner = JSON.parse(inner); } catch (_) { inner = null; } }
   if (!inner || Number(inner.error_code || 0) !== 0) {
@@ -476,6 +510,7 @@ const tapoListRaw = async (env) => {
 const tapoPassthroughOnce = async (env, device, request) => {
   const server = new URL(String(device.appServerUrl || tapoBases(env)[0]));
   if (server.protocol !== "https:" || !/(^|\.)tplinkcloud\.com$/i.test(server.hostname)) throw new Error("TAPO_BAD_SERVER");
+  server.hostname = tapoPublicHost(server.hostname);
   /* El token es de la region donde se hizo login: si el enchufe vive en
      otro servidor, login ahi (una vez, cacheado) en vez de reintentar. */
   const serverBase = server.origin + "/";
@@ -518,7 +553,7 @@ const tapoPassthrough = async (env, device, request) => {
         tapoCache.v2 = null;
         try { return await tapoV2PassthroughOnce(env, device, request); } catch (e2) { lastError = e2; }
       }
-      if (Number(e.code) !== -20571) throw lastError;
+      if (!tapoRetryableRouteError(e)) throw lastError;
     }
   }
   throw lastError;
