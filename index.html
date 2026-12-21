@@ -1196,7 +1196,7 @@ img,iframe{max-width:100%}
       <div id="offers-list"><div class="offers-empty">Cargando ofertas…</div></div>
     </div>
   </div>
-  <div id="tabs"><button class="on" data-s="s1">🏠 Inicio</button><button data-s="s2">🛒 Cocina</button><button data-s="s3">✓ Tasks</button><button data-s="s4" id="tab-home">🏡 Mi casa</button><button data-s="s5">🏷️ Ofertas</button></div>
+  <div id="tabs"><button class="on" data-s="s1">🏠 Inicio</button><button data-s="s2">🛒 Cocina</button><button data-s="s3">✓ Tasks</button><button data-s="s5">🏷️ Ofertas</button></div>
 </div>
 <script>
 (function(){
@@ -2259,6 +2259,13 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
    d=find(["puerta de la entrada","mcs","door","sensor puerta"],used);cur=d?val(d,"doorcontact_state"):undefined;
    state=!d?"Sin conectar":(cur===true?"Abierta":(cur===false?"Cerrada":"Sin estado"));
    out+=doorBtn("Puerta",state,cur===true?"is-alert":(cur===false?"is-closed":""));
+   d=find(["lefant","robot"],used);cur=d?val(d,"switch_go"):undefined;
+   out+=btn("Robot",cur===true?"Aspirando":"Parado",cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="switch_go"');
+   d=find(["luz","light","dj"],used);cur=d?val(d,"switch_led"):undefined;
+   out+=btn("Luces",cur===true?"Encendidas":"Apagadas",cur===true?"is-on":"",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="switch_led"');
+   d=find(["cortina","curtain","cl"],used);
+   out+=actionBtn("Cortinas",!d?"—":"Abrir","",!configured||!d||busy,'data-dev="'+esc(d?d.id:"")+'" data-source="'+esc(d&&d.source?d.source:"tuya")+'" data-code="control" data-value="\"open\""');
+   out+=doorBtn("TV y cámaras","En su app","");
    document.getElementById("dc-grid").innerHTML=out;
    document.getElementById("dc-note").textContent=msg||loadError||(tapoDetail?"Tapo: "+tapoDetail:"");
    document.getElementById("dc-note").title=document.getElementById("dc-note").textContent;
@@ -2377,7 +2384,7 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
  #app.pc-dash .bus-zone{padding:5px 7px!important;margin-top:5px!important}
  #app.pc-dash .dep-main{font-size:11.5px!important}
  #app.pc-dash .dep-main small{font-size:10px!important}
- #dom-compact .dc-row{min-height:30px!important;height:30px!important}
+ #dom-compact .dc-row{min-height:27px!important;height:27px!important}#dom-compact{padding:8px 11px!important}#waste-strip{margin-top:6px!important;padding:5px 8px!important;font-size:11px!important}
 }
 @media(max-width:768px){
  #app.pc-dash .dep-main small{display:none!important}
@@ -2418,7 +2425,7 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   }else{
    div.innerHTML="<span>📦</span><span><b>Papel y cartón:</b> consultar fechas 2027</span><a href=\"https://afvalkalender.cure-afvalbeheer.nl/\" target=\"_blank\" rel=\"noopener\">Cure ↗</a>";
   }
-  grid.parentNode.appendChild(div);
+  (document.getElementById("hogar2")||grid.parentNode).appendChild(div);
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(add,0);});else setTimeout(add,0);
 })();
@@ -2558,5 +2565,6 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
 .task-section:first-child{margin-top:0}
 .task-day{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:capitalize;color:#43515d;margin:10px 2px 0}
 </style>
+<style>#s4{display:none!important}@media(min-width:769px){#app.pc-dash #s1{grid-template-rows:106px minmax(0,1.38fr) minmax(0,.62fr)!important}}#dom-compact .dc-grid{gap:4px 7px!important;margin-top:6px!important}#dom-compact .dc-row{min-height:27px!important;height:27px!important}#dom-compact{padding:8px 11px!important}#waste-strip{margin-top:6px!important;padding:5px 8px!important;font-size:11px!important}@media(max-width:768px){#dom-compact .dc-row{min-height:28px!important;height:28px!important}}</style>
 </body>
 </html>
