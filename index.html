@@ -3338,5 +3338,105 @@ html body #app.pc-dash .screen{max-width:100%}
  html body #app.pc-dash #dom-compact .dc-row{min-height:40px!important}
 }
 </style>
+<style id="paso1-ux-20270102">
+/* Paso 1 UX: Ahora + domótica limpia + buses claros */
+#ahora{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 0 6px;padding:8px 10px;border-radius:16px;background:#22303a;color:#f6ecd9;box-shadow:0 6px 16px rgba(34,48,58,.25)}
+#ahora .ahora-t{width:100%;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:5px}
+#ahora .ahora-chip{-webkit-flex:1 1 42%;flex:1 1 42%;min-width:0;margin:2px;padding:7px 9px;border:0;border-radius:11px;background:rgba(255,255,255,.10);color:#fff;font-size:12.5px;font-weight:700;text-align:left;line-height:1.25;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ahora .ahora-chip b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+#ahora .ahora-chip.alert{background:#b3261e}
+@media(min-width:769px){#ahora .ahora-chip{-webkit-flex:1 1 20%;flex:1 1 20%}}
+html body #app.pc-dash #s1 #time{font-size:34px!important;line-height:36px!important}
+@media(max-width:768px){html body #app.pc-dash #s1 #time{font-size:28px!important;line-height:30px!important}#ahora .ahora-chip{font-size:11.5px;padding:6px 7px}}
+@media(min-width:769px){html body #app.pc-dash #s1:not(.off){grid-template-rows:78px 88px minmax(0,1fr) minmax(0,.92fr)!important;grid-template-areas:"ahora ahora" "top top" "bus dom" "bus hogar"!important}#ahora{grid-area:ahora;margin:0}}
+#dc-off{margin-top:7px}
+@media(max-width:768px){html body #app.pc-dash #dom-compact{-webkit-flex:0 0 auto!important;flex:0 0 auto!important}html body #app.pc-dash #dom-compact .dc-grid{-webkit-flex:none!important;flex:none!important;grid-auto-rows:auto!important}}
+#dc-off summary{font-size:11.5px;font-weight:800;color:#7a6a55;cursor:pointer;padding:4px 2px;list-style:none}
+#dc-off .dc-grid-off{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;margin-top:5px;opacity:.62}
+#dc-off .dc-row{height:28px!important;min-height:28px!important;font-size:11.5px!important}
+.dep-row.dep-missed{opacity:.45!important;font-size:11px!important;padding:0!important}
+.dep-row.dep-missed .dep-leave{background:#d8d8dc!important;color:#666!important;font-size:10.5px!important;padding:3px 7px!important}
+.dep-row.dep-missed .dep-main{font-size:11px!important}
+.dep-row.dep-good .dep-main{font-size:14.5px!important;font-weight:800}
+.dep-row.dep-good .dep-leave{background:#1f7a4d!important;color:#fff!important;font-size:14px!important;padding:7px 12px!important}
+.bus-zone-office.weekend-off{display:none!important}
+#office-toggle{display:block;width:100%;margin-top:6px;padding:7px;border:1.5px dashed #b9a98f;border-radius:12px;background:transparent;color:#5d6a72;font-size:12px;font-weight:750;cursor:pointer}
+</style>
+<script id="paso1-ux-js">
+(function(){
+ var BASE="https://panel-casa.alinageorgia1993.workers.dev";
+ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+ function today(){var n=new Date();return n.getFullYear()+"-"+("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2);}
+ function chip(id,label,text,tab,alert){return '<button type="button" class="ahora-chip'+(alert?" alert":"")+'" id="'+id+'"'+(tab?' data-go="'+tab+'"':"")+'><b>'+label+'</b>'+esc(text)+'</button>';}
+ function init(){
+  var s1=document.getElementById("s1");if(!s1||document.getElementById("ahora"))return;
+  var bar=document.createElement("div");bar.id="ahora";
+  bar.innerHTML='<div class="ahora-t">⚡ Ahora</div>'+chip("ahora-task","Tarea","Cargando…","s3")+chip("ahora-archi","Archi","Cargando…","")+chip("ahora-bus","Bus","Cargando…","")+chip("ahora-offer","Oferta hoy","Cargando…","s5");
+  s1.insertBefore(bar,s1.firstChild);
+  bar.addEventListener("click",function(e){var t=e.target;while(t&&t!==bar&&!t.getAttribute("data-go"))t=t.parentNode;if(!t||t===bar)return;var b=document.querySelector('#tabs button[data-s="'+t.getAttribute("data-go")+'"]');if(b)b.click();});
+  function set(id,label,text,alert){var e=document.getElementById(id);if(e){e.innerHTML="<b>"+label+"</b>"+esc(text);e.title=text;if(alert)e.className+=" alert";}}
+  fetch(BASE+"/api/tasks",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+   var t=(d.tasks||[]).filter(function(x){return x.status!=="done"&&(!x.due_date||x.due_date<=today());});
+   t.sort(function(a,b){var p={high:0,normal:1,low:2};return (p[a.priority]||1)-(p[b.priority]||1);});
+   set("ahora-task","Tarea",t.length?String(t[0].title).replace(/\s*[·-]\s*(Alina|Pedro|Juntos).*$/i,""):"Sin tareas para hoy ✓");
+  }).catch(function(){set("ahora-task","Tarea","En casa para verlas");});
+  fetch(BASE+"/api/home",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(r){return r.json();}).then(function(d){
+   var dev=d.devices||[],door=null,i,hay;
+   for(i=0;i<dev.length;i++){hay=((dev[i].name||"")+" "+(dev[i].category||"")).toLowerCase();if(hay.indexOf("puerta")>-1||hay.indexOf("mcs")>-1)door=dev[i];}
+   var st=door&&(door.status||[]).filter(function(x){return x.code==="doorcontact_state";})[0];
+   if(st&&st.value===true)set("ahora-archi","Archi","⚠️ Puerta abierta",true);
+   else set("ahora-archi","Archi",dev.length?"Comida y arenero en Domótica ↓":"Sin datos en casa");
+  }).catch(function(){set("ahora-archi","Archi","Sin datos (Wi-Fi casa)");});
+  fetch("data/ofertas.json?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+   var o=(d.offers||[]).filter(function(x){return x.expires===today();});
+   set("ahora-offer","Oferta hoy",o.length?("¡Caduca hoy! "+o[0].title+" "+o[0].price+(o.length>1?" (+"+(o.length-1)+")":"")):"Nada caduca hoy");
+  }).catch(function(){set("ahora-offer","Oferta hoy","Sin datos");});
+  function busAhora(){
+   var rows=document.querySelectorAll(".bus-zone-home .dep-row"),i,leave,main;
+   for(i=0;i<rows.length;i++){leave=rows[i].querySelector(".dep-leave");main=rows[i].querySelector(".dep-main b");
+    if(leave&&/^(Sal|sal)/.test(leave.textContent)){set("ahora-bus","Bus",leave.textContent+" · "+(main?main.textContent:""));return;}}
+   set("ahora-bus","Bus","Sin bus alcanzable ahora");
+  }
+  function decorateBuses(){
+   var rows=document.querySelectorAll(".dep-row"),i,leave;
+   for(i=0;i<rows.length;i++){leave=rows[i].querySelector(".dep-leave");if(!leave)continue;
+    rows[i].className=rows[i].className.replace(/\bdep-(missed|good)\b/g,"").trim();
+    if(/No llegas/.test(leave.textContent))rows[i].className+=" dep-missed";
+    else if(/^(Sal|sal)/.test(leave.textContent))rows[i].className+=" dep-good";
+   }
+   busAhora();
+  }
+  var day=new Date().getDay();
+  if(day===0||day===6){
+   var off=document.querySelector(".bus-zone-office");
+   if(off&&!document.getElementById("office-toggle")){
+    off.className+=" weekend-off";
+    var btn=document.createElement("button");btn.type="button";btn.id="office-toggle";btn.textContent="🏢 Desde Oficina (fin de semana) · mostrar";
+    off.parentNode.insertBefore(btn,off.nextSibling);
+    btn.addEventListener("click",function(){var hidden=off.className.indexOf("weekend-off")>-1;off.className=hidden?off.className.replace(/\bweekend-off\b/g,"").trim():off.className+" weekend-off";btn.textContent=hidden?"🏢 Desde Oficina · ocultar":"🏢 Desde Oficina (fin de semana) · mostrar";});
+   }
+  }
+  function cleanDom(){
+   var grid=document.getElementById("dc-grid");if(!grid)return;
+   var off=document.getElementById("dc-off");
+   if(!off){off=document.createElement("details");off.id="dc-off";off.innerHTML='<summary id="dc-off-sum">No conectado</summary><div class="dc-grid-off" id="dc-grid-off"></div>';grid.parentNode.appendChild(off);}
+   var offGrid=document.getElementById("dc-grid-off"),rows=grid.querySelectorAll(".dc-row"),i,row,pill,dead;
+   for(i=rows.length-1;i>=0;i--){row=rows[i];pill=row.querySelector(".dc-pill");
+    dead=row.disabled||(pill&&/^(—|Sin conectar|En su app|Sin estado)$/.test(pill.textContent.trim()));
+    if(dead){var lab=(row.querySelector(".dc-label")||row).textContent.trim(),exists=false,old=offGrid.querySelectorAll(".dc-row"),j;
+     for(j=0;j<old.length;j++)if((old[j].querySelector(".dc-label")||old[j]).textContent.trim()===lab)exists=true;
+     if(exists)row.parentNode.removeChild(row);else offGrid.insertBefore(row,offGrid.firstChild);}
+   }
+   var n=offGrid.querySelectorAll(".dc-row").length;
+   document.getElementById("dc-off-sum").textContent="No conectado ("+n+") · tocar para ver";
+   off.style.display=n?"":"none";
+  }
+  function tick(){decorateBuses();cleanDom();}
+  tick();setInterval(tick,5000);
+  if(window.MutationObserver){var mo=new MutationObserver(function(){setTimeout(tick,50);});["bus0","bus1","bus2","dc-grid"].forEach(function(id){var e=document.getElementById(id);if(e)mo.observe(e,{childList:true});});}
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
 </body>
 </html>
