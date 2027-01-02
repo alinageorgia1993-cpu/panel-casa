@@ -1191,9 +1191,12 @@ img,iframe{max-width:100%}
   </div>
   <div id="s5" class="screen off">
     <div class="card offers-shell">
-      <div class="offers-head"><h2>🏷️ Ofertas para ti</h2><div id="offers-updated"></div></div>
-      <div class="offers-note">Lidl, WoenselXL, casa y Archi. Al caducar, desaparecen solas. Precios y cupones: confirmar en app/tienda.</div>
+      <div class="offers-head"><h2>🛒 Lidl Woensel</h2><div id="offers-updated"></div></div>
+      <div class="offers-note">Esto hay en oferta. Toca cada producto cuando lo eches al carro y se tacha.</div>
+      <button type="button" id="lidl-here">📍 Estoy en Lidl — ver ofertas</button>
+      <div id="offers-progress"></div>
       <div id="offers-list"><div class="offers-empty">Cargando ofertas…</div></div>
+      <div id="offers-actions"><button type="button" id="offers-to-list">Añadir las que faltan a mi lista de la compra</button><button type="button" id="offers-reset">Desmarcar todo</button></div>
     </div>
   </div>
   <div id="tabs"><button class="on" data-s="s1">🏠 Inicio</button><button data-s="s2">🛒 Cocina</button><button data-s="s3">✓ Tasks</button><button data-s="s5">🏷️ Ofertas</button></div>
@@ -2098,32 +2101,75 @@ html,body{background:var(--pc-bg)!important;color:var(--pc-ink)!important}
   }
   function daysLeft(exp,today){return Math.round((new Date(exp+"T12:00:00")-new Date(today+"T12:00:00"))/86400000);}
   function fmt(exp){var p=exp.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+  var done={};try{done=JSON.parse(localStorage.getItem("ofertas-carro-v1")||"{}");}catch(e){}
+  var current=[];
+  function key(o){return o.store+"|"+o.title+"|"+o.expires;}
+  function save(){try{localStorage.setItem("ofertas-carro-v1",JSON.stringify(done));}catch(e){}}
+  function row(o){
+    var d=daysLeft(o.expires,todayAMS());
+    var when=d===0?"¡Termina hoy!":d===1?"Termina mañana":"Hasta el "+fmt(o.expires);
+    var is=!!done[key(o)];
+    return '<button type="button" class="offer-row'+(is?" done":"")+'" data-k="'+esc(key(o))+'" aria-pressed="'+is+'">'
+      +'<span class="offer-check">'+(is?"✓":"")+'</span>'
+      +'<span class="offer-main"><span class="offer-name">'+esc(o.icon||"🏷️")+" "+esc(o.title)+'</span>'
+      +'<span class="offer-sub" style="display:block">'+esc(o.detail||"")+" · "+when+'</span></span>'
+      +'<span class="offer-right"><span class="offer-now">'+esc(o.price)+'</span><br><span class="offer-off">'+esc(o.badge||"OFERTA")+'</span></span></button>';
+  }
   function render(data){
     var today=todayAMS();
-    var offers=(data.offers||[]).filter(function(o){return (!o.starts||o.starts<=today)&&o.expires&&o.expires>=today;})
-      .sort(function(a,b){return a.expires<b.expires?-1:a.expires>b.expires?1:0;});
-    document.getElementById("offers-updated").textContent="Actualizado "+fmt(data.updated||today)+" · "+offers.length+" activas";
+    var offers=(data.offers||[]).filter(function(o){return (!o.starts||o.starts<=today)&&o.expires&&o.expires>=today;});
+    // limpiar tachadas caducadas
+    var valid={};offers.forEach(function(o){valid[key(o)]=1;});
+    Object.keys(done).forEach(function(k){if(!valid[k])delete done[k];});save();
+    var lidl=offers.filter(function(o){return /lidl/i.test(o.store);}).sort(function(a,b){return a.expires<b.expires?-1:1;});
+    var other=offers.filter(function(o){return !/lidl/i.test(o.store);}).sort(function(a,b){return a.expires<b.expires?-1:1;});
+    current=lidl.concat(other);
+    document.getElementById("offers-updated").textContent="Actualizado "+fmt(data.updated||today);
+    var n=current.filter(function(o){return done[key(o)];}).length;
+    document.getElementById("offers-progress").textContent=current.length?(n+" de "+current.length+" en el carro"+(n===current.length?" · ¡lista terminada! 🎉":"")):"";
     var box=document.getElementById("offers-list");
-    if(!offers.length){box.innerHTML='<div class="offers-empty">No hay ofertas activas ahora. Las caducadas se han ocultado.</div>';return;}
-    box.innerHTML=offers.map(function(o){
-      var d=daysLeft(o.expires,today);
-      var when=d===0?"¡Termina hoy!":d===1?"Termina mañana":"Quedan "+d+" días";
-      return '<article class="offer-card"><div class="offer-top"><span class="offer-store">'+esc(o.icon||"🏷️")+" "+esc(o.store)+'</span><span class="offer-badge">'+esc(o.badge||"OFERTA")+'</span></div>'
-      +'<div class="offer-title">'+esc(o.title)+'</div><div class="offer-detail">'+esc(o.detail)+'</div>'
-      +'<div class="offer-price">'+esc(o.price)+'</div>'
-      +'<div class="offer-meta">⏳ '+when+" · hasta "+fmt(o.expires)+"</div>"
-      +'<div class="offer-meta">'+esc(o.source||"")+'</div>'
-      +(o.url?'<a href="'+esc(o.url)+'" target="_blank" rel="noopener">Ver oferta ↗</a>':"")
-      +'</article>';
-    }).join("");
+    if(!current.length){box.innerHTML='<div class="offers-empty">No hay ofertas cargadas esta semana.<br><a href="https://www.lidl.nl/c/folder/a10001754" target="_blank" rel="noopener">Ver el folleto de Lidl ↗</a></div>';return;}
+    var h="";
+    if(lidl.length)h+='<div class="offers-group">En oferta en Lidl</div>'+lidl.map(row).join("");
+    if(other.length)h+='<div class="offers-group">Otras tiendas y Archi</div>'+other.map(row).join("");
+    box.innerHTML=h;
+    var rows=box.querySelectorAll(".offer-row");
+    for(var i=0;i<rows.length;i++)rows[i].addEventListener("click",function(){
+      var k=this.getAttribute("data-k");
+      if(done[k])delete done[k];else done[k]=1;
+      save();render(data);
+      if(navigator.vibrate)navigator.vibrate(30);
+    });
   }
+  var lastData=null;
   function load(){
-    fetch("/data/ofertas.json?v="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(render)
-    .catch(function(){document.getElementById("offers-list").innerHTML='<div class="offers-empty">No se pudieron cargar las ofertas.</div>';});
+    fetch("/data/ofertas.json?v="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){lastData=d;render(d);})
+    .catch(function(){document.getElementById("offers-list").innerHTML='<div class="offers-empty">No se pudieron cargar las ofertas. Revisa la conexión.</div>';});
   }
+  document.getElementById("lidl-here").addEventListener("click",function(){
+    load();
+    var p=document.getElementById("offers-progress");
+    if(p&&p.scrollIntoView)p.scrollIntoView({behavior:"smooth",block:"start"});
+    if(navigator.vibrate)navigator.vibrate(60);
+  });
+  document.getElementById("offers-reset").addEventListener("click",function(){done={};save();if(lastData)render(lastData);});
+  document.getElementById("offers-to-list").addEventListener("click",function(){
+    var sel={},custom=[];
+    try{sel=JSON.parse(localStorage.getItem("lista-v2")||"{}");custom=JSON.parse(localStorage.getItem("lista-personalizada")||"[]");}catch(e){}
+    var added=0;
+    current.forEach(function(o){
+      if(done[key(o)])return;
+      var name=o.title+" ("+o.price+")";
+      if(custom.indexOf(name)<0)custom.push(name);
+      if(!sel["custom:"+name]){sel["custom:"+name]=true;added++;}
+    });
+    try{localStorage.setItem("lista-v2",JSON.stringify(sel));localStorage.setItem("lista-personalizada",JSON.stringify(custom));}catch(e){}
+    this.textContent=added?("✓ "+added+" añadidas a tu lista (pestaña Cocina)"):"Ya estaban todas en tu lista";
+    var b=this;setTimeout(function(){b.textContent="Añadir las que faltan a mi lista de la compra";},3500);
+  });
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",load);else load();
   setInterval(load,3600000);
-  if(location.hash==="#ofertas"){var b=document.querySelector('#tabs button[data-s="s5"]');if(b)setTimeout(function(){b.click();},50);}
+  if(location.hash==="#ofertas"||location.hash==="#lidl"){var b=document.querySelector('#tabs button[data-s="s5"]');if(b)setTimeout(function(){b.click();},50);}
 })();
 </script>
 
@@ -3234,6 +3280,62 @@ h2{line-height:1.15}
  html body #app.pc-dash .dep-main{font-size:12px!important;line-height:1.2!important}
  html body #app.pc-dash .dep-main small{font-size:10px!important}
  html body #app.pc-dash #s1 .bus{padding:6px 8px!important}
+}
+</style>
+
+<style id="ofertas-checklist-20270102">
+#s5 .offers-shell{padding:16px}
+#s5 h2{font-size:28px}
+#s5 .offers-note{font-size:16px;margin:6px 0 12px}
+#lidl-here{display:block;width:100%;min-height:64px;border:0;border-radius:18px;background:#0050aa;color:#fff;font-size:20px;font-weight:900;padding:14px;cursor:pointer}
+#lidl-here:active{background:#003d82}
+#offers-progress{font-size:17px;font-weight:800;margin:14px 2px 8px;color:#182733}
+#offers-list{display:block}
+.offer-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:100%;min-height:76px;text-align:left;background:#fff;border:2px solid #e3d8c8;border-radius:18px;padding:12px 14px;margin:0 0 10px;cursor:pointer;font:inherit;color:#182733;box-sizing:border-box}
+.offer-check{-webkit-flex:0 0 auto;flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:3px solid #0050aa;margin-right:14px;font-size:26px;line-height:34px;text-align:center;color:#fff;font-weight:900}
+.offer-main{-webkit-flex:1;flex:1;min-width:0}
+.offer-name{font-size:20px;font-weight:850;line-height:1.15}
+.offer-sub{font-size:14px;color:#5b6b78;margin-top:3px;line-height:1.3}
+.offer-right{-webkit-flex:0 0 auto;flex:0 0 auto;text-align:right;margin-left:10px}
+.offer-now{font-size:24px;font-weight:950}
+.offer-off{display:inline-block;background:#1f7a4d;color:#fff;border-radius:999px;padding:3px 9px;font-size:14px;font-weight:900;margin-top:4px}
+.offer-row.done{background:#e7f4ec;border-color:#1f7a4d;opacity:.75}
+.offer-row.done .offer-check{background:#1f7a4d;border-color:#1f7a4d}
+.offer-row.done .offer-name{text-decoration:line-through}
+.offers-group{font-size:15px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:#8a6d3b;margin:18px 2px 8px}
+#offers-actions{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;margin-top:6px}
+#offers-actions button{min-height:58px;border-radius:16px;font-size:17px;font-weight:850;padding:12px;cursor:pointer;margin-bottom:10px}
+#offers-to-list{border:0;background:#22303a;color:#f6ecd9}
+#offers-reset{border:2px solid #b9a98f;background:transparent;color:#475665}
+.offers-empty{font-size:17px;line-height:1.45}
+.offers-empty a{color:#0050aa;font-weight:850}
+</style>
+<style id="responsive-final-20270102">
+/* Responsive final: scroll real en todos los dispositivos + Inicio sin hueco.
+   iOS 12: sin depender de dvh ni de gap en flex. */
+html,body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+html body #app.pc-dash{position:static!important;height:auto!important;min-height:100vh!important;overflow:visible!important}
+@supports(height:100dvh){html body #app.pc-dash{min-height:100dvh!important}}
+html body #app.pc-dash .screen{max-width:100%}
+@media(max-width:768px){
+ html body #app.pc-dash{padding:6px 8px 76px!important}
+ html body #app.pc-dash #s1:not(.off){display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:column!important;flex-direction:column!important;height:auto!important;min-height:calc(100vh - 118px)!important;overflow:visible!important}
+ @supports(height:100dvh){html body #app.pc-dash #s1:not(.off){min-height:calc(100dvh - 118px)!important}}
+ html body #app.pc-dash #s1 .row.mid{-webkit-flex:0 0 auto!important;flex:0 0 auto!important;display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:column!important;flex-direction:column!important;height:auto!important;min-height:0!important;margin-top:6px!important}
+ html body #app.pc-dash #s1 .bus{-webkit-flex:0 0 auto!important;flex:0 0 auto!important;height:auto!important}
+ html body #app.pc-dash #dom-compact{-webkit-flex:1 1 auto!important;flex:1 1 auto!important;display:-webkit-flex!important;display:flex!important;-webkit-flex-direction:column!important;flex-direction:column!important;height:auto!important;min-height:0!important;margin-top:6px!important}
+ html body #app.pc-dash #dom-compact .dc-grid{-webkit-flex:1 1 auto!important;flex:1 1 auto!important;height:auto!important;grid-auto-rows:1fr!important;align-content:stretch!important}
+ html body #app.pc-dash #dom-compact .dc-row{height:auto!important;min-height:34px!important}
+ #tabs{bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+ html body #app.pc-dash #s2,html body #app.pc-dash #s3,html body #app.pc-dash #s5{overflow:visible!important;height:auto!important}
+}
+@media(min-width:769px){
+ html body #app.pc-dash #s2,html body #app.pc-dash #s3,html body #app.pc-dash #s5{overflow:visible!important;height:auto!important;min-height:calc(100vh - 24px)}
+}
+@media(max-width:768px) and (min-height:900px){
+ html body #app.pc-dash #hogar2{display:block!important;-webkit-flex:0 0 auto!important;flex:0 0 auto!important;margin-top:6px!important}
+ html body #app.pc-dash .dep-next{display:flex!important}
+ html body #app.pc-dash #dom-compact .dc-row{min-height:40px!important}
 }
 </style>
 </body>
