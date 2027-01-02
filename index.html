@@ -3438,5 +3438,70 @@ html body #app.pc-dash #s1 #time{font-size:34px!important;line-height:36px!impor
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
-</body>
+<style id="header-diseno-20270102">
+/* Cabecera + diseño: minimalista, beige/neutro, hotel premium, negro/dorado */
+:root{--pc-bg:#f3efe7;--pc-card:#fffdf8;--pc-ink:#23201b;--pc-muted:#8a7f6d;--pc-gold:#b08d4f;--pc-line:#e7ddcb}
+html,body{background:#f3efe7!important;color:#23201b!important;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif!important}
+#app{background:transparent!important}
+.card{background:#fffdf8!important;border:1px solid #e7ddcb!important;border-radius:18px!important;box-shadow:0 2px 10px rgba(90,75,50,.06)!important;color:#23201b!important}
+h2{font-weight:650!important;letter-spacing:.01em!important;color:#23201b!important}
+/* Cabecera compacta */
+#s1 .row.top{gap:8px!important}
+#s1 .clockbox,#s1 .side{height:auto!important;min-height:86px!important;max-height:none!important;padding:12px 14px!important;overflow:hidden!important;justify-content:center!important}
+#s1 #time{font-size:34px!important;font-weight:300!important;letter-spacing:.01em!important;line-height:1!important;color:#23201b!important}
+#s1 #date{font-size:13px!important;color:#8a7f6d!important;padding-right:0!important;margin-top:4px!important;text-transform:capitalize}
+#s1 #tarif{font-size:11px!important;color:#b08d4f!important}
+#pc-wifi-btn{position:absolute!important;top:10px!important;right:10px!important;height:26px!important;min-height:26px!important;padding:0 10px!important;font-size:11px!important;font-weight:600!important;line-height:24px!important;border-radius:999px!important;background:transparent!important;color:#8a6d3b!important;border:1px solid #d8c49a!important;box-shadow:none!important;text-shadow:none!important;white-space:nowrap!important;z-index:6!important}
+/* Clima limpio, sin azul ni solapes */
+#s1 .side{background:#fffdf8!important}
+#s1 .weather-main{display:flex!important;align-items:baseline!important;gap:8px!important;flex-wrap:nowrap!important;min-width:0!important}
+#wicon{display:none!important}
+#s1 #temp{font-size:34px!important;font-weight:300!important;line-height:1!important;color:#23201b!important;white-space:nowrap!important}
+#s1 #rtxt{font-size:12.5px!important;line-height:1.3!important;color:#8a7f6d!important;margin:0!important;min-width:0!important}
+#wgraph{margin-top:8px!important;opacity:.9}
+#wgraph svg{height:26px!important;width:100%!important}
+#wgraph polyline{stroke:#b08d4f!important;opacity:.8!important}
+.wg-hours{display:flex!important;justify-content:space-between!important;font-size:10px!important;color:#a99a80!important;margin-top:2px!important}
+#rbars{display:none!important}
+/* Ahora: negro cálido + dorado, sobrio */
+#ahora{background:#26221c!important;color:#f3ead8!important;border:1px solid #3a342a!important;border-radius:18px!important;box-shadow:0 2px 10px rgba(60,50,30,.15)!important}
+#ahora .ahora-t{color:#c9a86a!important;opacity:1!important;letter-spacing:.14em!important}
+#ahora .ahora-i{background:rgba(255,253,248,.06)!important;border:1px solid rgba(201,168,106,.25)!important;border-radius:12px!important;color:#f3ead8!important}
+#ahora .ahora-l{color:#c9a86a!important}
+/* Buses / domótica / tabs sobrios */
+.bus-zone{background:#faf6ec!important;border:1px solid #eee3cd!important;border-radius:14px!important}
+#s1 .bus-stops>div{background:#fffdf8!important;border:1px solid #eee3cd!important;border-radius:12px!important}
+.dep-line{background:#26221c!important;color:#f3ead8!important;border-radius:8px!important}
+#tabs{background:rgba(255,253,248,.92)!important;border:1px solid #e7ddcb!important;box-shadow:0 4px 18px rgba(90,75,50,.12)!important;border-radius:999px!important}
+#tabs button{color:#8a7f6d!important;font-weight:600!important}
+#tabs button.on{background:#26221c!important;color:#f3ead8!important}
+.dc-row{background:#faf6ec!important;border:1px solid #eee3cd!important;border-radius:12px!important}
+@media(max-width:768px){#s1 #time,#s1 #temp{font-size:30px!important}#s1 .clockbox,#s1 .side{min-height:80px!important;padding:10px 12px!important}}
+@media(min-width:769px){#s1 #time,#s1 #temp{font-size:40px!important}}
+</style>
+<script>
+(function(){
+ function clean(){
+  var b=document.getElementById("pc-wifi-btn");if(b&&b.textContent!=="Wi-Fi invitados")b.textContent="Wi-Fi invitados";
+  var map={"🚌 Autobuses":"Autobuses","🏠 Desde Casa":"Desde Casa","🏢 Desde Oficina":"Desde Oficina","🛒 Lista de la compra · toca lo que falta":"Lista de la compra","🏠 Inicio":"Inicio","🛒 Cocina":"Cocina","🏷️ Ofertas":"Ofertas","⚡ AHORA":"AHORA","⚡ Ahora":"AHORA"};
+  var els=document.querySelectorAll("h2,#tabs button,.bus-zone-head span,.ahora-t");
+  for(var i=0;i<els.length;i++){var t=els[i].textContent.trim();if(map[t])els[i].textContent=map[t];}
+  var h=document.querySelectorAll("h2");
+  for(var j=0;j<h.length;j++){h[j].textContent=h[j].textContent.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+\s*/u,"");}
+  var wg=document.querySelector(".wg-hours");if(wg)wg.innerHTML="<span>próximas horas</span><span>lluvia · temperatura</span>";
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",clean);else clean();
+ setInterval(clean,4000);
+})();
+</script>
+<style id="header-diseno-fix">
+html body #app.pc-dash #s1 .side,html body #s1 .side{background:#fffdf8!important;color:#23201b!important;border:1px solid #e7ddcb!important;box-shadow:0 2px 10px rgba(90,75,50,.06)!important;border-radius:18px!important}
+html body #app.pc-dash #pc-wifi-btn,html body #pc-wifi-btn{background:transparent!important;color:#8a6d3b!important;border:1px solid #d8c49a!important;box-shadow:none!important}
+html body #app.pc-dash #s1 #rtxt{color:#8a7f6d!important}
+html body #app.pc-dash .card,html body .card{background:#fffdf8!important;border:1px solid #e7ddcb!important;box-shadow:0 2px 10px rgba(90,75,50,.06)!important}
+html body #app.pc-dash #tabs button.on{background:#26221c!important;color:#f3ead8!important}
+#s1 .clockbox{padding-right:118px!important}
+@media(max-width:768px){#s1 .clockbox{padding-right:104px!important}}
+</style>
+<style>html body #app.pc-dash #s1 .clockbox{align-items:flex-start!important;text-align:left!important}html body #s1 #date{position:static!important;transform:none!important;left:auto!important}html,body,#app{background:#f3efe7!important}</style><style>html body #app.pc-dash,html body #s1,html body .screen{background:#f3efe7!important}</style></body>
 </html>
