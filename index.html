@@ -4034,3 +4034,80 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 setInterval(render,3000);
 })();
 </script>
+<style id="recetas-sistema">
+#recetas-sis{font-family:Georgia,serif;color:#43523f;background:#fbf6ea;border:1px solid #e5dcc8;border-radius:18px;padding:20px;margin:0 0 18px}
+#recetas-sis h2{text-transform:uppercase;letter-spacing:.12em;font-size:15px;margin:0 0 4px}
+#recetas-sis .rs-sub{font-family:Arial,sans-serif;font-size:13px;opacity:.8;margin-bottom:14px}
+#recetas-sis .rs-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+#recetas-sis .rs-card{background:#fffdf7;border:1px solid #e5dcc8;border-radius:14px;padding:16px}
+#recetas-sis .rs-sug{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+#recetas-sis button{cursor:pointer;border:1px solid #c9d2b8;background:#fffdf7;color:#43523f;border-radius:999px;padding:9px 14px;font-family:Arial,sans-serif}
+#recetas-sis button.on{background:#5c7350;color:#fff;border-color:#5c7350}
+#recetas-sis .rs-main{background:#5c7350;color:#fff;border-color:#5c7350;font-weight:bold;width:100%;padding:13px;margin-top:10px}
+#recetas-sis .rs-days{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#recetas-sis .rs-menu{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-family:Arial,sans-serif;font-size:12px}
+#recetas-sis .rs-day{background:#f4efe4;border-radius:10px;padding:8px;min-height:58px}
+#recetas-sis .rs-day b{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:10px;margin-bottom:4px}
+#recetas-sis .rs-day.today{background:#dde3d2;outline:1px solid #5c7350}
+#recetas-sis ul{font-family:Arial,sans-serif;font-size:14px;line-height:1.7;padding-left:18px}
+#recetas-sis input,#recetas-sis textarea{width:100%;box-sizing:border-box;border:1px solid #e5dcc8;border-radius:10px;padding:10px;margin:4px 0;font-family:Arial,sans-serif;background:#fff}
+#recetas-sis .rs-msg{font-family:Arial,sans-serif;font-size:13px;margin-top:10px;min-height:18px}
+@media(max-width:700px){#recetas-sis .rs-grid{grid-template-columns:1fr}#recetas-sis .rs-menu{grid-template-columns:repeat(2,1fr)}}
+</style>
+<script>
+(function(){
+var KEY="recetas-sistema-v1",DAYS=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+var SEED=[
+{id:"lasana",t:"Lasaña de carne",e:"🍝",src:"Tu menú de Navidad",ing:["Placas frescas 250 g","Carne mixta 500 g","Tomate 700 g","Bechamel 700 ml","Mozzarella 125 g","Parmesano 80 g"]},
+{id:"burrata-pera",t:"Burrata con pera",e:"🍐",src:"Tu menú de Navidad",ing:["Burrata x2","Peras x2","Jamón 60 g","Nueces 30 g","Miel","Rúcula"]},
+{id:"hummus-remolacha",t:"Hummus de remolacha",e:"🫓",src:"Tu menú de Navidad",ing:["Garbanzos 400 g","Remolacha 150 g","Tahini 2 cdas","Limón","Ajo","Pita x4"]},
+{id:"ensalada-langostinos",t:"Ensalada de langostinos",e:"🦐",src:"Tu menú de Navidad",ing:["Langostinos 240 g","Aguacate","Pepino","Cherry 100 g","Lima","Cilantro"]},
+{id:"pure-trufado",t:"Puré trufado",e:"🥔",src:"Tu menú de Navidad",ing:["Patatas 600 g","Mantequilla 60 g","Leche 100 ml","Trufa","Sal"]},
+{id:"panna-cotta",t:"Panna cotta",e:"🍮",src:"Tu menú de Navidad",ing:["Nata 400 ml","Leche 100 ml","Azúcar 50 g","Vainilla","Gelatina x2"]}];
+var st;try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){st={}}
+st.liked=st.liked||[];st.disliked=st.disliked||[];st.menu=st.menu||{};st.custom=st.custom||[];
+var cur=null,day=DAYS[(new Date().getDay()+6)%7],msg="";
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function all(){return SEED.concat(st.custom)}
+function visible(){return all().filter(function(r){return st.disliked.indexOf(r.id)<0})}
+function byId(id){return all().filter(function(r){return r.id===id})[0]}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function addToShopping(r){
+ var sel={},custom=[];try{sel=JSON.parse(localStorage.getItem("lista-v2")||"{}")}catch(e){}
+ try{custom=JSON.parse(localStorage.getItem("lista-personalizada")||"[]")}catch(e){}
+ r.ing.forEach(function(x){if(!custom.some(function(c){return c.toLowerCase()===x.toLowerCase()}))custom.push(x);sel["custom:"+x]=true;});
+ try{localStorage.setItem("lista-v2",JSON.stringify(sel));localStorage.setItem("lista-personalizada",JSON.stringify(custom))}catch(e){}
+ if(typeof drawItems==="function"){try{window.sel=sel;window.customItems=custom;drawItems()}catch(e){}}
+}
+function render(){
+ var host=document.querySelector("#s2");if(!host||document.getElementById("recetas-sis"))return;
+ var d=document.createElement("section");d.id="recetas-sis";
+ var pin=document.getElementById("recetas-pin");
+ if(pin&&pin.parentNode===host)host.insertBefore(d,pin.nextSibling);else host.insertBefore(d,host.firstChild);
+ function draw(){
+  var vis=visible();if(!cur||!byId(cur)||st.disliked.indexOf(cur)>=0)cur=vis.length?vis[0].id:null;
+  var r=cur?byId(cur):null,today=DAYS[(new Date().getDay()+6)%7];
+  d.innerHTML='<h2>Recetas para ti</h2><div class="rs-sub">De tus guardadas de Instagram y Pinterest. Elige una, añádela al menú y sus ingredientes van a la compra. 👍 la guarda en tu libro · 👎 no vuelve a aparecer.</div>'
+  +'<div class="rs-sug">'+vis.map(function(x){return '<button data-r="'+x.id+'" class="'+(x.id===cur?"on":"")+'">'+x.e+" "+esc(x.t)+'</button>'}).join("")+'</div>'
+  +(r?'<div class="rs-grid"><div class="rs-card"><h2>'+r.e+" "+esc(r.t)+'</h2><div class="rs-sub">'+esc(r.src||"Guardada")+(r.url?' · <a href="'+esc(r.url)+'" target="_blank" rel="noopener">ver original</a>':"")+'</div><ul>'+r.ing.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+'</ul>'
+  +'<div class="rs-days">'+DAYS.map(function(x){return '<button data-day="'+x+'" class="'+(x===day?"on":"")+'">'+x+'</button>'}).join("")+'</div>'
+  +'<button class="rs-main" id="rs-add">Añadir al menú semanal ('+day+') + ingredientes a la compra</button>'
+  +'<div style="display:flex;gap:8px;margin-top:10px"><button id="rs-up" style="flex:1">👍 Me gustó · a mi libro</button><button id="rs-down" style="flex:1">👎 No volver a mostrar</button></div>'
+  +'<div class="rs-msg">'+esc(msg)+'</div></div>'
+  +'<div><div class="rs-card"><h2>Menú semanal</h2><div class="rs-menu">'+DAYS.map(function(x){var m=st.menu[x]?byId(st.menu[x]):null;return '<div class="rs-day'+(x===today?" today":"")+'"><b>'+x+'</b>'+(m?m.e+" "+esc(m.t):"—")+'</div>'}).join("")+'</div></div>'
+  +'<div class="rs-card" style="margin-top:12px"><h2>Mi libro de recetas</h2>'+(st.liked.length?'<ul>'+st.liked.map(function(id){var x=byId(id);return x?"<li>"+x.e+" "+esc(x.t)+"</li>":""}).join("")+'</ul>':'<div class="rs-sub">Aún vacío. Cuando una te guste, 👍 y se guarda aquí.</div>')+'</div>'
+  +'<div class="rs-card" style="margin-top:12px"><h2>Añadir de Instagram / Pinterest</h2><input id="rs-t" placeholder="Nombre de la receta"><input id="rs-u" placeholder="Enlace guardado (Instagram/Pinterest)"><textarea id="rs-i" rows="3" placeholder="Ingredientes, uno por línea"></textarea><button id="rs-new" style="width:100%">Guardar en sugerencias</button></div>'
+  +'</div></div>':'<div class="rs-card">No quedan sugerencias. Añade una de tus guardadas abajo.</div>');
+  d.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){cur=b.getAttribute("data-r");msg="";draw()}});
+  d.querySelectorAll("[data-day]").forEach(function(b){b.onclick=function(){day=b.getAttribute("data-day");draw()}});
+  var add=d.querySelector("#rs-add");if(add)add.onclick=function(){st.menu[day]=r.id;addToShopping(r);save();msg="✅ "+r.t+" en el menú del "+day+" y "+r.ing.length+" ingredientes sumados a la lista de la compra.";draw()};
+  var up=d.querySelector("#rs-up");if(up)up.onclick=function(){if(st.liked.indexOf(r.id)<0)st.liked.push(r.id);save();msg="📖 Guardada en tu libro de recetas.";draw()};
+  var down=d.querySelector("#rs-down");if(down)down.onclick=function(){if(st.disliked.indexOf(r.id)<0)st.disliked.push(r.id);st.liked=st.liked.filter(function(x){return x!==r.id});cur=null;save();msg="👎 Descartada. No volverá a aparecer.";draw()};
+  var nw=d.querySelector("#rs-new");if(nw)nw.onclick=function(){var t=d.querySelector("#rs-t").value.trim(),u=d.querySelector("#rs-u").value.trim(),ing=d.querySelector("#rs-i").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(!t||!ing.length){msg="Pon nombre e ingredientes tal como están en la receta guardada.";draw();return}var id="custom-"+Date.now();st.custom.push({id:id,t:t,e:"🍽️",src:u.indexOf("pinterest")>=0?"Pinterest guardada":u.indexOf("instagram")>=0?"Instagram guardada":"Guardada",url:u,ing:ing});cur=id;save();msg="Guardada en sugerencias.";draw()};
+ }
+ draw();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
+setInterval(render,3000);
+})();
+</script>
