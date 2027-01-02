@@ -3624,3 +3624,82 @@ html body button{font-family:inherit}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
+<style id="header-boceto-alina-20270102">
+/* Boceto Alina: hora+fecha | cuadrado grados+icono | cuadrado Wi-Fi ; Hoy debajo */
+html body #s1 .row.top{display:grid!important;grid-template-columns:minmax(0,1fr) 132px 132px!important;gap:10px!important;height:132px!important;min-height:132px!important;max-height:132px!important;align-items:stretch!important;margin:0 0 10px!important;position:relative!important;z-index:2!important}
+html body #s1 .row.top>.clockbox,html body #s1 .row.top>.side,html body #s1 .row.top>#wifi-square{width:auto!important;min-width:0!important;height:132px!important;min-height:132px!important;max-height:132px!important;box-sizing:border-box!important;position:relative!important;overflow:hidden!important;margin:0!important;background:#fffdf7!important;border:1px solid #e3dac6!important;border-radius:14px!important;box-shadow:0 2px 10px rgba(67,82,63,.07)!important;color:#2f362c!important}
+html body #s1 .clockbox{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;padding:14px 20px!important}
+html body #s1 #time{font-size:56px!important;line-height:1!important;font-weight:300!important;color:#43523f!important;-webkit-text-fill-color:#43523f!important;letter-spacing:-.02em!important}
+html body #s1 #date{font-size:16px!important;margin-top:8px!important;color:#7c7a6d!important;text-transform:capitalize!important;white-space:normal!important}
+html body #s1 #tarif{display:none!important}
+html body #s1 .side{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;padding:10px!important;text-align:center!important}
+html body #s1 .side .weather-label,html body #s1 #rtxt,html body #s1 #rbars{display:none!important}
+#wicon-boceto{display:block!important;width:44px!important;height:44px!important;color:#71806a!important;margin:0 auto 4px!important}
+#wicon-boceto svg{width:44px;height:44px;display:block}
+html body #s1 #temp{font-size:34px!important;line-height:1!important;font-weight:300!important;color:#43523f!important;-webkit-text-fill-color:#43523f!important;text-shadow:none!important}
+#wifi-square{display:flex!important;padding:0!important}
+html body #wifi-square #pc-wifi-btn{position:static!important;flex:1!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:12px!important;background:#43523f!important;color:#f7f3e6!important;border:0!important;border-radius:13px!important;font-size:20px!important;font-weight:700!important;line-height:1.25!important;cursor:pointer!important;box-shadow:none!important}
+#header-hoy{display:flex;align-items:center;gap:12px;background:#fffdf7;border:1px solid #e3dac6;border-radius:14px;padding:12px 16px;margin:0 0 14px;color:#2f362c;box-shadow:0 2px 10px rgba(67,82,63,.07)}
+#header-hoy .hh-ring{flex:0 0 auto;width:26px;height:26px;border:3px solid #71806a;border-radius:50%;box-sizing:border-box}
+#header-hoy .hh-txt{min-width:0}
+#header-hoy .hh-title{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#43523f}
+#header-hoy .hh-sub{font-size:14px;color:#7c7a6d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:769px){html body #app.pc-dash #s1:not(.off){grid-template-rows:78px 132px auto auto minmax(0,1fr) minmax(0,.92fr)!important;grid-template-areas:"ahora ahora" "top top" "hoy hoy" "semana semana" "bus dom" "bus hogar"!important}#header-hoy{grid-area:hoy;margin:0}}
+@media(max-width:768px){html body #s1 .row.top{grid-template-columns:minmax(0,1fr) 82px 82px!important;gap:8px!important;height:104px!important;min-height:104px!important;max-height:104px!important}html body #s1 .row.top>.clockbox,html body #s1 .row.top>.side,html body #s1 .row.top>#wifi-square{height:104px!important;min-height:104px!important;max-height:104px!important;border-radius:12px!important}html body #s1 .clockbox{padding:10px 12px!important}html body #s1 #time{font-size:36px!important}html body #s1 #date{font-size:12px!important;margin-top:5px!important;line-height:1.25!important}#wicon-boceto,#wicon-boceto svg{width:32px!important;height:32px!important}html body #s1 #temp{font-size:24px!important}html body #wifi-square #pc-wifi-btn{font-size:15px!important;padding:8px!important;border-radius:11px!important}}
+</style>
+<script id="header-boceto-alina-js">
+(function(){
+ var ICONS={
+  sol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  luna:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>',
+  nublado:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 8.6 4.5 4.5 0 0 0 7 18z"/></svg>',
+  lluvia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 5.6 4.5 4.5 0 0 0 7 15z"/><path d="M8 18l-1 2M12.5 18l-1 2M17 18l-1 2"/></svg>',
+  nieve:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 4.6 4.5 4.5 0 0 0 7 14z"/><path d="M8 17h.01M12 18h.01M16 17h.01M10 20h.01M14 20h.01"/></svg>',
+  tormenta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 4.6 4.5 4.5 0 0 0 7 14z"/><path d="M12.5 15L10 19h3l-1.5 3"/></svg>',
+  niebla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 10h14M7 14h12M5 18h14"/></svg>'};
+ function iconFor(code,isDay){
+  if(code===0||code===1)return isDay?ICONS.sol:ICONS.luna;
+  if(code===2)return ICONS.nublado;
+  if(code===3)return ICONS.nublado;
+  if(code===45||code===48)return ICONS.niebla;
+  if(code>=71&&code<=77||code===85||code===86)return ICONS.nieve;
+  if(code>=95)return ICONS.tormenta;
+  return ICONS.lluvia;
+ }
+ function build(){
+  var top=document.querySelector("#s1 .row.top");if(!top)return false;
+  var side=top.querySelector(".side"),clock=top.querySelector(".clockbox");
+  if(!side||!clock)return false;
+  if(!document.getElementById("wicon-boceto")){
+   var ic=document.createElement("div");ic.id="wicon-boceto";ic.innerHTML=ICONS.nublado;ic.setAttribute("aria-label","Tiempo en Eindhoven");
+   var wm=side.querySelector(".weather-main");if(wm)side.insertBefore(ic,wm);else side.appendChild(ic);
+  }
+  var sq=document.getElementById("wifi-square");
+  if(!sq){sq=document.createElement("div");sq.id="wifi-square";top.appendChild(sq);}
+  var btn=document.getElementById("pc-wifi-btn");
+  if(btn&&btn.parentNode!==sq){btn.textContent="Wi-Fi password";sq.appendChild(btn);}
+  if(!document.getElementById("header-hoy")){
+   var hoy=document.createElement("div");hoy.id="header-hoy";
+   hoy.innerHTML='<span class="hh-ring"></span><span class="hh-txt"><span class="hh-title">Hoy</span><br><span class="hh-sub">Sin tareas para hoy</span></span>';
+   if(top.nextSibling)top.parentNode.insertBefore(hoy,top.nextSibling);else top.parentNode.appendChild(hoy);
+   var d=new Date(),key=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+   fetch("https://panel-casa.alinageorgia1993.workers.dev/api/tasks",{cache:"no-store",headers:{Accept:"application/json"}})
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(j){var t=(j.tasks||[]).filter(function(x){return x.due_date===key&&x.status!=="done";});
+     if(t.length)hoy.querySelector(".hh-sub").textContent=t.map(function(x){return String(x.title).replace(/\s*[·-]\s*(Alina|Pedro|Juntos).*$/i,"");}).join(" · ");})
+    .catch(function(){});
+  }
+  return true;
+ }
+ function weather(){
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=51.44&longitude=5.50&current=temperature_2m,weather_code,is_day&timezone=Europe%2FAmsterdam",{cache:"no-store"})
+   .then(function(r){return r.json();})
+   .then(function(j){if(!j.current)return;
+    var ic=document.getElementById("wicon-boceto");if(ic)ic.innerHTML=iconFor(j.current.weather_code,j.current.is_day);
+    var t=document.getElementById("temp");if(t&&typeof j.current.temperature_2m==="number")t.textContent=Math.round(j.current.temperature_2m)+"°C";})
+   .catch(function(){});
+ }
+ function init(){build();weather();setInterval(build,2000);setInterval(weather,900000);}
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
