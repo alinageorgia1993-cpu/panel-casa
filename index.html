@@ -3538,3 +3538,89 @@ html body #app.pc-dash #domotica,html body #domotica{clear:both!important;margin
 <style id="header-dos-cuadrados-fix-grid">
 @media(min-width:769px){html body #app.pc-dash #s1:not(.off){grid-template-rows:78px 156px minmax(0,1fr) minmax(0,.92fr)!important}html body #app.pc-dash #s1 .row.top{height:156px!important;min-height:156px!important;max-height:156px!important}}
 </style>
+<style id="beige-salvia-20270102">
+/* Pinterest beige/salvia: crema, blanco calido, salvia oscuro/claro */
+:root{--pc-beige:#f4efe4;--pc-cream:#fffdf7;--pc-sage-d:#43523f;--pc-sage:#71806a;--pc-sage-l:#dde3d2;--pc-sage-xl:#eef1e4;--pc-ink:#2f362c;--pc-muted:#7c7a6d;--pc-line:#e3dac6}
+html,body,#app,html body #app.pc-dash,html body .screen{background:var(--pc-beige)!important;color:var(--pc-ink)!important}
+html body .card,html body #app.pc-dash .card{background:var(--pc-cream)!important;border:1px solid var(--pc-line)!important;border-radius:18px!important;box-shadow:0 2px 10px rgba(67,82,63,.07)!important;color:var(--pc-ink)!important}
+html body h2,html body .card h2{font-size:13px!important;font-weight:800!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:var(--pc-sage-d)!important}
+html body h3{color:var(--pc-sage-d)!important;letter-spacing:.06em;text-transform:uppercase;font-size:12px!important}
+html body #tabs{background:rgba(255,253,247,.94)!important;border:1px solid var(--pc-line)!important;box-shadow:0 4px 18px rgba(67,82,63,.12)!important}
+html body #tabs button{color:var(--pc-sage)!important;background:transparent!important}
+html body #app.pc-dash #tabs button.on,html body #tabs button.on{background:var(--pc-sage-d)!important;color:#f7f3e6!important;border-radius:12px!important}
+html body #ahora{background:var(--pc-sage-d)!important;color:#f7f3e6!important;border-radius:16px!important;box-shadow:none!important}
+html body #ahora .ahora-chip{background:rgba(255,253,247,.14)!important;color:#fffdf7!important}
+/* Dos cuadrados intactos y legibles */
+html body #s1 .clockbox,html body #s1 .side{background:var(--pc-cream)!important;border:1px solid var(--pc-line)!important;border-radius:10px!important}
+html body #s1 #temp,html body #s1 #time{color:var(--pc-sage-d)!important;-webkit-text-fill-color:var(--pc-sage-d)!important}
+html body #s1 #date{color:var(--pc-muted)!important}
+html body #s1 .clockbox #pc-wifi-btn{background:var(--pc-sage-d)!important;color:#f7f3e6!important;border-color:var(--pc-sage-d)!important;border-radius:6px!important}
+/* Semana protagonista */
+#semana{margin:0 0 14px;padding:16px 16px 12px;background:var(--pc-cream);border:1px solid var(--pc-line);border-radius:18px;box-shadow:0 2px 10px rgba(67,82,63,.07)}
+#semana .sem-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+#semana .sem-title{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--pc-sage-d)}
+#semana .sem-sub{font-size:12px;color:var(--pc-muted)}
+#semana .sem-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+#semana .sem-day{min-height:104px;padding:10px 9px;border-radius:14px;background:#faf6ec;border:1px solid #eee4cf;min-width:0}
+#semana .sem-day.hoy{background:var(--pc-sage-l);border-color:var(--pc-sage)}
+#semana .sem-dow{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--pc-sage)}
+#semana .sem-num{font-size:20px;font-weight:300;color:var(--pc-sage-d);margin:2px 0 8px}
+#semana .sem-chip{display:block;margin:0 0 6px;padding:6px 7px;border-radius:9px;background:var(--pc-cream);border:1px solid var(--pc-line);font-size:11.5px;line-height:1.3;color:var(--pc-ink);word-wrap:break-word}
+#semana .sem-chip.done{background:var(--pc-sage-xl);color:var(--pc-sage);text-decoration:line-through}
+#semana .sem-empty{font-size:11.5px;color:#aaa38f}
+@media(max-width:768px){#semana{padding:14px 12px 10px}#semana .sem-grid{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding-bottom:6px}#semana .sem-day{flex:0 0 128px;scroll-snap-align:start;min-height:112px}}
+@media(min-width:769px){html body #app.pc-dash #s1:not(.off){grid-template-rows:78px 156px auto minmax(0,1fr) minmax(0,.92fr)!important;grid-template-areas:"ahora ahora" "top top" "semana semana" "bus dom" "bus hogar"!important}#semana{grid-area:semana;margin:0}}
+/* Compra tachable + progreso salvia */
+html body #items .it{border:1px solid var(--pc-line)!important;background:#faf6ec!important;border-radius:14px!important;color:var(--pc-ink)!important}
+html body #items .it.sel{background:var(--pc-sage-l)!important;border-color:var(--pc-sage)!important;color:var(--pc-sage-d)!important}
+html body #shop-add button,html body #offers-to-list{background:var(--pc-sage-d)!important;color:#f7f3e6!important;border-radius:12px!important}
+html body #shop-new{border-color:var(--pc-line)!important;background:var(--pc-cream)!important;border-radius:12px!important}
+#compra-progreso{margin:8px 0 12px}
+#compra-progreso .cp-txt{font-size:12.5px;font-weight:700;color:var(--pc-sage-d);margin-bottom:6px}
+#compra-progreso .cp-bar{height:8px;border-radius:99px;background:var(--pc-sage-xl);overflow:hidden}
+#compra-progreso .cp-fill{height:100%;width:0;background:var(--pc-sage);border-radius:99px;transition:width .3s}
+html body .offer-card{background:var(--pc-cream)!important;border:1px solid var(--pc-line)!important;border-radius:16px!important}
+html body .offer-card.done,html body .offer-row.done{background:var(--pc-sage-xl)!important}
+html body #offers-progress{color:var(--pc-sage-d)!important;font-weight:800}
+.dep-row.dep-good .dep-leave{background:var(--pc-sage-d)!important}
+html body button{font-family:inherit}
+</style>
+<script id="beige-salvia-js">
+(function(){
+ var BASE="https://panel-casa.alinageorgia1993.workers.dev";
+ function esc(s){return String(s==null?"":s).replace(/[&<>\"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+ function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+ function monday(){var n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());var w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d;}
+ function semana(tasks,ok){
+  var s1=document.getElementById("s1");if(!s1||document.getElementById("semana"))return;
+  var mon=monday(),today=iso(new Date()),dows=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"],h="";
+  for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);var key=iso(d);
+   var day=(tasks||[]).filter(function(t){return t.due_date===key;});
+   h+='<div class="sem-day'+(key===today?" hoy":"")+'"><div class="sem-dow">'+dows[i]+'</div><div class="sem-num">'+d.getDate()+'</div>';
+   if(day.length){day.slice(0,4).forEach(function(t){h+='<span class="sem-chip'+(t.status==="done"?" done":"")+'">'+esc(String(t.title).replace(/\s*[·-]\s*(Alina|Pedro|Juntos).*$/i,""))+'</span>';});if(day.length>4)h+='<span class="sem-empty">+'+(day.length-4)+' más</span>';}
+   else h+='<span class="sem-empty">'+(ok?"—":"Sin datos")+'</span>';
+   h+='</div>';}
+  var el=document.createElement("section");el.id="semana";
+  el.innerHTML='<div class="sem-head"><span class="sem-title">Semana</span><span class="sem-sub">Planifica tu semana</span></div><div class="sem-grid">'+h+'</div>';
+  var top=s1.querySelector(".row.top");if(top&&top.nextSibling)s1.insertBefore(el,top.nextSibling);else s1.appendChild(el);
+  var hoy=el.querySelector(".sem-day.hoy");if(hoy&&window.innerWidth<769)setTimeout(function(){hoy.scrollIntoView({block:"nearest",inline:"center"});},300);
+ }
+ function progreso(){
+  var shop=document.querySelector("#s2 .shop");if(!shop)return;
+  var bar=document.getElementById("compra-progreso");
+  if(!bar){bar=document.createElement("div");bar.id="compra-progreso";bar.innerHTML='<div class="cp-txt"></div><div class="cp-bar"><div class="cp-fill"></div></div>';var c=document.getElementById("shop-count");if(c&&c.nextSibling)shop.insertBefore(bar,c.nextSibling);else shop.appendChild(bar);}
+  var sel={};try{sel=JSON.parse(localStorage.getItem("lista-v2")||"{}");}catch(e){}
+  var n=Object.keys(sel).length;
+  bar.querySelector(".cp-txt").textContent=n?("Compra · "+n+(n===1?" cosa marcada":" cosas marcadas")):"Compra · nada marcado todavía";
+  bar.querySelector(".cp-fill").style.width=(n?Math.min(100,20+n*10):0)+"%";
+ }
+ function init(){
+  progreso();setInterval(progreso,2000);
+  fetch(BASE+"/api/tasks",{cache:"no-store",headers:{Accept:"application/json"}})
+   .then(function(r){if(!r.ok)throw 0;return r.json();})
+   .then(function(d){semana(d.tasks||[],true);})
+   .catch(function(){semana([],false);});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
