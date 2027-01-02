@@ -3503,7 +3503,65 @@ html body #app.pc-dash #tabs button.on{background:#26221c!important;color:#f3ead
 #s1 .clockbox{padding-right:118px!important}
 @media(max-width:768px){#s1 .clockbox{padding-right:104px!important}}
 </style>
-<style>html body #app.pc-dash #s1 .clockbox{align-items:flex-start!important;text-align:left!important}html body #s1 #date{position:static!important;transform:none!important;left:auto!important}html,body,#app{background:#f3efe7!important}</style><style>html body #app.pc-dash,html body #s1,html body .screen{background:#f3efe7!important}</style></body>
+<style>html body #app.pc-dash #s1 .clockbox{align-items:flex-start!important;text-align:left!important}html body #s1 #date{position:static!important;transform:none!important;left:auto!important}html,body,#app{background:#f3efe7!important}</style><style>html body #app.pc-dash,html body #s1,html body .screen{background:#f3efe7!important}</style><style id="sin-scroll-20270102">
+/* Todo de un vistazo: ordenador/tablet sin scroll; movil responsive */
+@media(min-width:769px){
+ html,body{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+ html body #app{height:100dvh!important;max-height:100dvh!important;min-height:0!important;box-sizing:border-box!important;padding-top:10px!important;padding-bottom:10px!important;overflow:hidden!important}
+ html body #app.pc-dash #s1:not(.off){height:calc(100dvh - 20px)!important;max-height:calc(100dvh - 20px)!important;min-height:0!important;box-sizing:border-box!important;gap:8px!important;grid-template-rows:54px 104px 44px 102px minmax(0,1fr) minmax(0,.88fr)!important;grid-template-areas:"ahora ahora" "top top" "hoy hoy" "semana semana" "bus dom" "bus hogar"!important;overflow:hidden!important}
+ html body #ahora{min-height:0!important;height:54px!important;padding:7px 12px!important;box-sizing:border-box!important;overflow:hidden!important}
+ html body #ahora .ahora-label,html body #ahora>*{margin:0!important}
+ html body #ahora .ahora-t{font-size:9px!important;line-height:1!important;margin:0 0 3px!important}
+ html body #ahora .ahora-chip{margin:1px!important;padding:3px 8px!important;font-size:11.5px!important;line-height:1.15!important}
+ html body #ahora .ahora-chip b{font-size:8.5px!important;line-height:1.1!important}
+ html body #s1 .row.top{height:104px!important;min-height:104px!important;max-height:104px!important;gap:8px!important;margin:0!important}
+ html body #s1 .row.top>.clockbox,html body #s1 .row.top>.side,html body #s1 .row.top>#wifi-square{height:104px!important;min-height:104px!important;max-height:104px!important;border-radius:12px!important}
+ html body #s1 .clockbox{padding:10px 16px!important}
+ html body #s1 #time{font-size:42px!important}
+ html body #s1 #date{font-size:14px!important;margin-top:4px!important}
+ #wicon-boceto,#wicon-boceto svg{width:34px!important;height:34px!important}
+ html body #s1 #temp{font-size:28px!important}
+ html body #wifi-square #pc-wifi-btn{font-size:17px!important;padding:8px!important}
+ html body #header-hoy{height:44px!important;min-height:0!important;box-sizing:border-box!important;padding:6px 14px!important;margin:0!important;overflow:hidden!important}
+ #header-hoy .hh-ring{width:20px!important;height:20px!important;border-width:2px!important}
+ #header-hoy .hh-txt{display:flex!important;align-items:baseline!important;gap:8px!important;min-width:0!important}#header-hoy .hh-txt br{display:none!important}#header-hoy .hh-sub{font-size:13px!important;line-height:1.2!important}
+ html body #semana{height:102px!important;min-height:0!important;box-sizing:border-box!important;padding:9px 12px!important;margin:0!important;overflow:hidden!important}
+ html body #semana .sem-head{margin:0 0 6px!important}
+ html body #semana .sem-grid{gap:7px!important}
+ html body #semana .sem-day{min-height:0!important;height:62px!important;box-sizing:border-box!important;padding:7px 9px!important;overflow:hidden!important}
+ html body #semana .sem-num{font-size:20px!important;line-height:1.1!important}
+ html body #s1 .row.mid,html body #dom-compact,html body #hogar2{min-height:0!important;height:100%!important;max-height:100%!important;box-sizing:border-box!important;overflow:hidden!important;margin:0!important;padding:10px 12px!important}
+ html body #s1 .row.mid{overflow-y:auto!important;scrollbar-width:none!important}
+ html body #s1 .row.mid::-webkit-scrollbar{display:none!important}
+ html body #dom-compact .dc-grid,html body #dom-compact .dc-grid-off{max-height:calc(100% - 34px)!important;overflow-y:auto!important;scrollbar-width:none!important}
+ html body #hogar2 .hogar-grid{min-height:0!important}
+ html body #hogar2 .mini-cal-grid{gap:1px!important}
+ html body #hogar2 .mini-cal-grid .day,html body #hogar2 .mini-cal-grid .dow{height:14px!important;min-height:0!important;font-size:10px!important;line-height:14px!important;padding:0!important}
+ html body #tabs{top:50%!important;transform:translateY(-50%)!important}
+}
+@media(min-width:769px) and (max-height:820px){
+ html body #app.pc-dash #s1:not(.off){grid-template-rows:48px 92px 38px 90px minmax(0,1fr) minmax(0,.88fr)!important;gap:7px!important}
+ html body #ahora{height:48px!important;padding:5px 10px!important}
+ html body #s1 .row.top,html body #s1 .row.top>.clockbox,html body #s1 .row.top>.side,html body #s1 .row.top>#wifi-square{height:92px!important;min-height:92px!important;max-height:92px!important}
+ html body #s1 #time{font-size:36px!important}
+ #wicon-boceto,#wicon-boceto svg{width:28px!important;height:28px!important}
+ html body #s1 #temp{font-size:24px!important}
+ html body #header-hoy{height:38px!important;padding:4px 12px!important}
+ html body #semana{height:90px!important;padding:7px 10px!important}
+ html body #semana .sem-day{height:52px!important;padding:5px 8px!important}
+ html body #semana .sem-num{font-size:17px!important}
+ html body #s1 .row.mid,html body #dom-compact,html body #hogar2{padding:8px 10px!important}
+}
+@media(max-width:768px){
+ html,body{overflow-x:hidden!important}
+ html body #app{max-width:100vw!important;box-sizing:border-box!important;overflow-x:hidden!important;padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+ html body #s1{max-width:100%!important;box-sizing:border-box!important}
+ html body #semana .sem-grid{overflow-x:auto!important;-webkit-overflow-scrolling:touch!important;scroll-snap-type:x mandatory!important}
+ html body #semana .sem-day{scroll-snap-align:start!important}
+ html body #s1 .row.mid,html body #dom-compact,html body #hogar2{max-width:100%!important;box-sizing:border-box!important;overflow-x:hidden!important}
+}
+</style>
+</body>
 <style id="header-dos-cuadrados-20270102">
 /* Dos cuadrados simples: temperatura | hora, fecha y Wi-Fi. Nada mas. */
 #s1 .row.top{display:flex!important;gap:8px!important;align-items:stretch!important}
