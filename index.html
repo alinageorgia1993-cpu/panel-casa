@@ -3504,4 +3504,25 @@ html body #app.pc-dash #tabs button.on{background:#26221c!important;color:#f3ead
 @media(max-width:768px){#s1 .clockbox{padding-right:104px!important}}
 </style>
 <style>html body #app.pc-dash #s1 .clockbox{align-items:flex-start!important;text-align:left!important}html body #s1 #date{position:static!important;transform:none!important;left:auto!important}html,body,#app{background:#f3efe7!important}</style><style>html body #app.pc-dash,html body #s1,html body .screen{background:#f3efe7!important}</style></body>
+<style id="header-dos-cuadrados-20270102">
+/* Dos cuadrados simples: temperatura | hora, fecha y Wi-Fi. Nada mas. */
+#s1 .row.top{display:flex!important;gap:8px!important;align-items:stretch!important}
+#s1 .clockbox,#s1 .side{flex:1 1 0!important;min-width:0!important;height:132px!important;min-height:132px!important;max-height:132px!important;padding:14px!important;border-radius:8px!important;background:#fffdf8!important;border:1px solid #e7ddcb!important;box-shadow:none!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
+#s1 .side{align-items:center!important;text-align:center!important;order:1}
+#s1 .clockbox{align-items:flex-start!important;text-align:left!important;order:2;padding-right:14px!important}
+#s1 #temp{font-size:52px!important;font-weight:300!important;line-height:1!important;color:#23201b!important;white-space:nowrap!important}
+#wicon,#s1 #rtxt,#wgraph,.wg-hours,#rbars,#s1 #tarif{display:none!important}
+#s1 #time{font-size:40px!important;font-weight:300!important;line-height:1!important;color:#23201b!important}
+#s1 #date{font-size:13px!important;color:#8a7f6d!important;margin:6px 0 10px!important;padding:0!important;text-transform:capitalize!important;position:static!important;transform:none!important}
+#pc-wifi-btn{position:static!important;display:block!important;width:100%!important;height:34px!important;min-height:34px!important;padding:0 10px!important;border-radius:6px!important;background:#26221c!important;color:#f3ead8!important;border:1px solid #26221c!important;box-shadow:none!important;text-shadow:none!important;font-size:13px!important;font-weight:600!important;line-height:32px!important;white-space:nowrap!important}
+@media(max-width:768px){#s1 .clockbox,#s1 .side{height:124px!important;min-height:124px!important;max-height:124px!important;padding:12px!important}#s1 #temp{font-size:44px!important}#s1 #time{font-size:34px!important}}
+@media(min-width:769px){#s1 .clockbox,#s1 .side{height:150px!important;min-height:150px!important;max-height:150px!important}#s1 #temp{font-size:64px!important}#s1 #time{font-size:48px!important}}
+</style>
+<script>
+(function(){
+ function clean(){var b=document.getElementById("pc-wifi-btn");if(b&&b.textContent!=="Wi-Fi password")b.textContent="Wi-Fi password";}
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",clean);else clean();
+ setInterval(clean,4000);
+})();
+</script>
 </html>
