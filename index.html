@@ -3562,6 +3562,73 @@ html body #app.pc-dash #tabs button.on{background:#26221c!important;color:#f3ead
 }
 </style>
 </body>
+<style id="compacto-mitad-20270102">
+/* Cabecera + Hoy + Semana a ~mitad de alto (Alina 2027-01-02) */
+@media(min-width:769px){
+ html body #app.pc-dash #s1:not(.off){grid-template-rows:38px 46px 22px 56px minmax(0,1fr) minmax(0,.88fr)!important;gap:5px!important}
+ html body #ahora{height:38px!important;padding:4px 10px!important}
+ html body #ahora .ahora-chip{padding:2px 7px!important;font-size:11px!important}
+ html body #s1 .row.top{display:grid!important;grid-template-columns:minmax(0,1fr) 110px 150px!important;height:46px!important;min-height:46px!important;max-height:46px!important;gap:6px!important;margin:0!important}
+ html body #s1 .row.top>.clockbox{order:1!important}html body #s1 .row.top>.side{order:2!important}html body #s1 .row.top>#wifi-square{order:3!important}
+ html body #s1 .row.top>.clockbox,html body #s1 .row.top>.side,html body #s1 .row.top>#wifi-square{height:46px!important;min-height:46px!important;max-height:46px!important;border-radius:10px!important}
+ html body #s1 .clockbox{padding:4px 14px!important;justify-content:center!important}
+ html body #s1 .clockbox>*:not(#time):not(#date):not(#pc-wifi-btn){display:none!important}
+ html body #s1 #time{font-size:24px!important;line-height:1.05!important}
+ html body #s1 #date{font-size:11px!important;margin-top:1px!important;line-height:1.15!important}
+ html body #s1 .side{flex-direction:row!important;gap:7px!important;padding:4px 8px!important}
+ #wicon-boceto,#wicon-boceto svg{width:20px!important;height:20px!important;margin:0!important}
+ html body #s1 #temp{font-size:20px!important}
+ html body #wifi-square #pc-wifi-btn{font-size:13.5px!important;padding:4px 6px!important;border-radius:9px!important}
+ html body #header-hoy{height:22px!important;padding:2px 12px!important;border-radius:9px!important;gap:8px!important}
+ #header-hoy .hh-ring{width:12px!important;height:12px!important;border-width:2px!important}
+ #header-hoy .hh-title{font-size:10.5px!important}
+ #header-hoy .hh-sub{font-size:11.5px!important}
+ html body #semana{height:56px!important;padding:4px 10px 5px!important;border-radius:12px!important}
+ html body #semana .sem-head{margin:0 0 3px!important;line-height:1!important}
+ html body #semana .sem-title{font-size:10.5px!important}
+ html body #semana .sem-sub{font-size:10.5px!important}
+ html body #semana .sem-grid{gap:5px!important}
+ html body #semana .sem-day{height:34px!important;min-height:0!important;padding:3px 7px!important;border-radius:8px!important;overflow:hidden!important;white-space:nowrap!important}
+ html body #semana .sem-dow{display:inline!important;font-size:9.5px!important}
+ html body #semana .sem-num{display:inline!important;font-size:14px!important;line-height:1!important;margin:0 0 0 4px!important}
+ html body #semana .sem-chip{display:inline-block!important;vertical-align:middle!important;max-width:calc(100% - 62px)!important;margin:0 0 0 6px!important;padding:1px 5px!important;border-radius:6px!important;font-size:9.5px!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ html body #semana .sem-empty{display:inline!important;margin-left:5px!important;font-size:10px!important}
+}
+@media(min-width:769px) and (max-height:820px){
+ html body #app.pc-dash #s1:not(.off){grid-template-rows:36px 42px 20px 52px minmax(0,1fr) minmax(0,.88fr)!important;gap:5px!important}
+ html body #ahora{height:36px!important}
+ html body #s1 .row.top,html body #s1 .row.top>.clockbox,html body #s1 .row.top>.side,html body #s1 .row.top>#wifi-square{height:42px!important;min-height:42px!important;max-height:42px!important}
+ html body #s1 #time{font-size:22px!important}
+ html body #header-hoy{height:20px!important}
+ html body #semana{height:52px!important}
+ html body #semana .sem-day{height:31px!important}
+}
+@media(max-width:768px){
+ html body #s1 .row.top>.clockbox{order:1!important}html body #s1 .row.top>.side{order:2!important}html body #s1 .row.top>#wifi-square{order:3!important}
+ html body #s1 .row.top{display:grid!important;grid-template-columns:minmax(0,1fr) 62px 78px!important;gap:6px!important;height:64px!important;min-height:64px!important;max-height:64px!important;margin:0 0 6px!important}
+ html body #s1 .row.top>.clockbox,html body #s1 .row.top>.side,html body #s1 .row.top>#wifi-square{height:64px!important;min-height:64px!important;max-height:64px!important;border-radius:10px!important}
+ html body #s1 .clockbox{padding:6px 10px!important}
+ html body #s1 .clockbox>*:not(#time):not(#date):not(#pc-wifi-btn){display:none!important}
+ html body #s1 #time{font-size:26px!important}
+ html body #s1 #date{font-size:11px!important;margin-top:2px!important}
+ #wicon-boceto,#wicon-boceto svg{width:20px!important;height:20px!important;margin:0 auto 1px!important}
+ html body #s1 #temp{font-size:19px!important}
+ html body #wifi-square #pc-wifi-btn{font-size:12px!important;padding:5px!important;border-radius:9px!important}
+ html body #header-hoy{height:30px!important;box-sizing:border-box!important;padding:4px 12px!important;margin:0 0 6px!important;border-radius:10px!important;gap:8px!important;overflow:hidden!important}
+ #header-hoy .hh-ring{width:14px!important;height:14px!important;border-width:2px!important}
+ #header-hoy .hh-txt{display:flex!important;align-items:baseline!important;gap:7px!important;min-width:0!important}
+ #header-hoy .hh-txt br{display:none!important}
+ #header-hoy .hh-title{font-size:10.5px!important}
+ #header-hoy .hh-sub{font-size:11.5px!important}
+ html body #semana{padding:8px 10px!important;margin:0 0 8px!important;border-radius:12px!important}
+ html body #semana .sem-head{margin:0 0 5px!important}
+ html body #semana .sem-title{font-size:11px!important}
+ html body #semana .sem-sub{font-size:11px!important}
+ html body #semana .sem-day{flex:0 0 104px!important;height:64px!important;min-height:64px!important;padding:6px 8px!important;border-radius:10px!important;overflow:hidden!important}
+ html body #semana .sem-num{font-size:16px!important;margin:1px 0 4px!important}
+ html body #semana .sem-chip{font-size:10px!important;padding:3px 5px!important;margin:0 0 3px!important}
+}
+</style>
 <style id="header-dos-cuadrados-20270102">
 /* Dos cuadrados simples: temperatura | hora, fecha y Wi-Fi. Nada mas. */
 #s1 .row.top{display:flex!important;gap:8px!important;align-items:stretch!important}
