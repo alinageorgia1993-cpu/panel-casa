@@ -3991,3 +3991,46 @@ html body #wifi-square #pc-wifi-btn{background:transparent!important;color:#f3e9
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
+<style id="recetas-pinterest">
+#recetas-pin{font-family:Georgia,serif;color:#43523f;margin:0 0 18px}
+#recetas-pin .rp-hero{display:grid;grid-template-columns:1.6fr 1fr;gap:0;background:#fffdf7;border:1px solid #e5dcc8;border-radius:18px;overflow:hidden}
+#recetas-pin .rp-photo{min-height:300px;background:linear-gradient(135deg,#dde3d2,#f4efe4 55%,#e8d9b8);display:flex;align-items:flex-end;padding:22px}
+#recetas-pin .rp-photo span{font-size:72px}
+#recetas-pin .rp-band{background:#dde3d2;padding:14px 20px}
+#recetas-pin h2{font-weight:300;text-transform:uppercase;letter-spacing:.08em;margin:0;font-size:28px}#recetas-pin h2 b{font-weight:900}
+#recetas-pin .rp-card{padding:20px;background:#fff8ec}#recetas-pin .rp-card h3{text-transform:uppercase;letter-spacing:.15em;font-size:12px}
+#recetas-pin .rp-thumbs{display:flex;gap:10px;overflow-x:auto;padding:12px 2px}
+#recetas-pin .rp-thumb{min-width:110px;border:1px solid #e5dcc8;background:#fffdf7;border-radius:12px;padding:10px;cursor:pointer;text-align:left;color:#43523f}
+#recetas-pin .rp-detail{display:grid;grid-template-columns:1.2fr .8fr;gap:20px;background:#fbf6ea;border:1px solid #e5dcc8;border-radius:18px;padding:22px;margin-top:8px}
+#recetas-pin .rp-ing{display:grid;grid-template-columns:1fr 1fr;gap:8px}#recetas-pin label{font-family:Arial,sans-serif;font-size:14px}
+#recetas-pin ol{font-family:Arial,sans-serif;line-height:1.6}#recetas-pin li{border-left:2px dotted #b9c4a8;padding-left:12px;margin:10px 0}
+#recetas-pin .rp-big{font-size:90px;text-align:center;background:#dde3d2;border-radius:16px;padding:50px 10px}
+@media(max-width:700px){#recetas-pin .rp-hero,#recetas-pin .rp-detail{grid-template-columns:1fr}#recetas-pin .rp-photo{min-height:210px}}
+</style>
+<script>
+(function(){
+var R=[
+{t:"Lasaña de carne",e:"🍝",time:"1 h 15",kcal:"Sin horno · grill final",sum:"Boloñesa espesa, bechamel y capas calientes; microondas y gratinado final.",ing:["Placas frescas 250 g","Carne mixta 500 g","Tomate 700 g","Bechamel 700 ml","Mozzarella 125 g","Parmesano 80 g"],steps:["Sofríe verduras y dora la carne.","Cocina la boloñesa 35–45 min.","Monta capas con bechamel caliente.","Microondas 8–12 min y grill 5–8 min."]},
+{t:"Burrata con pera",e:"🍐",time:"15 min",kcal:"Entrante",sum:"Pera caramelizada en sartén, jamón y nueces sobre rúcula.",ing:["Burrata x2","Peras x2","Jamón 60 g","Nueces 30 g","Miel","Rúcula"],steps:["Carameliza la pera 6–8 min.","Tuesta las nueces 2 min.","Sirve sobre rúcula con jamón y miel."]},
+{t:"Hummus de remolacha",e:"🫓",time:"10 min",kcal:"Para compartir",sum:"Cremoso, rosa y con pita tostada en sartén.",ing:["Garbanzos 400 g","Remolacha 150 g","Tahini 2 cdas","Limón","Ajo","Pita x4"],steps:["Tritura todo con agua fría.","Tuesta la pita 1–2 min por lado.","Sirve con aceite y semillas."]},
+{t:"Ensalada de langostinos",e:"🦐",time:"15 min",kcal:"Fresco",sum:"Aguacate, pepino, cherry y aliño de lima.",ing:["Langostinos 240 g","Aguacate","Pepino","Cherry 100 g","Lima","Cilantro"],steps:["Mezcla el aliño de lima.","Monta justo antes de servir."]},
+{t:"Puré trufado",e:"🥔",time:"30 min",kcal:"Guarnición",sum:"Patata machacada en caliente con mantequilla y trufa.",ing:["Patatas 600 g","Mantequilla 60 g","Leche 100 ml","Trufa","Sal"],steps:["Cuece las patatas.","Machaca en caliente con mantequilla y leche.","Trufa al final."]},
+{t:"Panna cotta",e:"🍮",time:"15 min + frío",kcal:"Postre",sum:"Vainilla, nata y frutos rojos. Sin horno.",ing:["Nata 400 ml","Leche 100 ml","Azúcar 50 g","Vainilla","Gelatina x2"],steps:["Calienta sin hervir fuerte.","Añade gelatina hidratada fuera del fuego.","Enfría mínimo 4 h."]}
+];
+var cur=0;
+function render(){
+ var host=document.querySelector("#s2"); if(!host||document.getElementById("recetas-pin"))return;
+ var d=document.createElement("section");d.id="recetas-pin";host.insertBefore(d,host.firstChild);
+ function draw(){
+  var r=R[cur],parts=r.t.split(" ");
+  d.innerHTML='<div class="rp-hero"><div><div class="rp-photo"><span>'+r.e+'</span></div><div class="rp-band"><h2>'+parts[0]+' <b>'+parts.slice(1).join(" ")+'</b></h2><small>Recetas de casa · sin horno</small></div></div><aside class="rp-card"><h3>Resumen</h3><p>'+r.sum+'</p><h3>Ingredientes</h3><p>'+r.ing.slice(0,4).join(" · ")+'</p><p><i>Nota: grill solo para gratinar al final.</i></p></aside></div>'
+  +'<div class="rp-thumbs">'+R.map(function(x,i){return '<button class="rp-thumb" data-i="'+i+'">'+x.e+'<br>'+x.t+'</button>'}).join("")+'</div>'
+  +'<div class="rp-detail"><div><h2>'+r.t+'</h2><p>⏱ '+r.time+' · '+r.kcal+'</p><h3>Ingredientes</h3><div class="rp-ing">'+r.ing.map(function(x){return '<label><input type="checkbox"> '+x+'</label>'}).join("")+'</div><h3>Pasos</h3><ol>'+r.steps.map(function(x){return '<li>'+x+'</li>'}).join("")+'</ol></div><div class="rp-big">'+r.e+'</div></div>';
+  d.querySelectorAll(".rp-thumb").forEach(function(b){b.onclick=function(){cur=+b.getAttribute("data-i");draw();};});
+ }
+ draw();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
+setInterval(render,3000);
+})();
+</script>
